@@ -250,6 +250,9 @@ void main() {
         '445566 is your OTP',
         'One-time code 445566',
         'Your login code 445566',
+        'Your pass code is 445566.',
+        'Use 445566 to verify your phone number.',
+        'Your EcoCash code is 445566. Do not share this code.',
       ]) {
         final cash = read('0770000000 $secret');
         expect(cash.amounts, isEmpty, reason: secret);

@@ -46,6 +46,22 @@ void main() {
     expect(tester.canDial, isFalse);
   });
 
+  testWidgets('typing a decimal never leaves a different dollar amount', (
+    tester,
+  ) async {
+    await open(tester, 'Agent to Agent');
+    await tester.enterText(tester.formFields.at(0), '01234');
+    for (final digit in '2.50'.split('')) {
+      await tester.enterText(
+        tester.formFields.at(1),
+        tester.fieldText(1) + digit,
+      );
+      await tester.pumpAndSettle();
+    }
+    expect(tester.fieldText(1), '2.50');
+    expect(tester.canDial, isFalse);
+  });
+
   testWidgets('an agent code keeps its leading zero', (tester) async {
     await open(tester, 'Agent to Agent');
     await paste(tester, 'agent code 01234 USD 50');

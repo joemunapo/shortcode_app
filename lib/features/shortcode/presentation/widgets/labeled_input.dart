@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_theme.dart';
 
@@ -9,7 +8,6 @@ class LabeledInput extends StatelessWidget {
     required this.label,
     required this.hint,
     required this.keyboardType,
-    this.inputFormatters = const [],
     this.actions = const [],
     this.isPasted = false,
     this.error,
@@ -20,7 +18,6 @@ class LabeledInput extends StatelessWidget {
   final String label;
   final String hint;
   final TextInputType keyboardType;
-  final List<TextInputFormatter> inputFormatters;
 
   /// Buttons at the end of the label row.
   final List<Widget> actions;
@@ -64,7 +61,6 @@ class LabeledInput extends StatelessWidget {
           child: TextField(
             controller: controller,
             keyboardType: keyboardType,
-            inputFormatters: inputFormatters,
             textInputAction: TextInputAction.next,
             style: TextStyle(
               color: isPasted ? p.amountInk : p.ink,

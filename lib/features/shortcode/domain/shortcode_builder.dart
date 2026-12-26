@@ -41,7 +41,7 @@ class ShortcodeBuilder {
     }
 
     final target = method.needsAgentCode
-        ? _sanitizeAgentCode(rawTarget)
+        ? rawTarget.trim()
         : _normalizeZimNumber(rawTarget);
 
     if (method.needsAgentCode) {
@@ -107,7 +107,7 @@ class ShortcodeBuilder {
     required String rawTarget,
   }) {
     if (method.needsAgentCode) {
-      final code = _sanitizeAgentCode(rawTarget);
+      final code = rawTarget.trim();
       return _isValidAgentCode(code) ? code : null;
     }
     final number = _normalizeZimNumber(rawTarget);
@@ -115,16 +115,12 @@ class ShortcodeBuilder {
   }
 
   String _normalizeZimNumber(String input) {
-    var number = input.replaceAll(RegExp(r'[^0-9+]'), '');
+    final number = input.replaceAll(RegExp(r'[\s()\-]'), '');
     if (number.isEmpty) return '';
     if (number.startsWith('+263')) return '0${number.substring(4)}';
     if (number.startsWith('263')) return '0${number.substring(3)}';
     if (RegExp(r'^7\d{8}$').hasMatch(number)) return '0$number';
     return number;
-  }
-
-  String _sanitizeAgentCode(String input) {
-    return input.replaceAll(RegExp(r'\D'), '');
   }
 
   bool _isValidZimMsisdn(String number) {
@@ -136,8 +132,7 @@ class ShortcodeBuilder {
   }
 
   String? _sanitizeIntegerAmount(String input) {
-    var value = input.trim().replaceAll(RegExp(r'\s'), '');
-    if (value.contains('.') || value.contains(',')) return null;
+    final value = input.trim();
     if (!RegExp(r'^\d+$').hasMatch(value)) return null;
     final parsed = int.tryParse(value);
     if (parsed == null || parsed <= 0) return null;
