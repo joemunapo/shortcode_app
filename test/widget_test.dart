@@ -15,6 +15,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('USSD preview'), findsOneWidget);
-    expect(find.text('Dial shortcode'), findsOneWidget);
+    expect(find.text('Dial EcoCash'), findsOneWidget);
   });
 }

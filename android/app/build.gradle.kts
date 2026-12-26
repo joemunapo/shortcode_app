@@ -71,3 +71,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // FileProvider, for sharing one generated image at a time.
+    implementation("androidx.core:core:1.13.1")
+}

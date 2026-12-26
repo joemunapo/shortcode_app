@@ -50,6 +50,9 @@ enum ShortcodeMethod {
     numberHint: 'e.g. 0772123456',
     amountLabel: 'USD amount',
     needsAgentCode: false,
+    needsSenderNumber: true,
+    senderLabel: 'Sender number',
+    senderHint: 'e.g. 0772123456',
     stripLeadingZero: true,
     icon: Icons.account_balance_wallet_rounded,
   );
@@ -64,6 +67,9 @@ enum ShortcodeMethod {
     required this.numberHint,
     required this.amountLabel,
     required this.needsAgentCode,
+    this.needsSenderNumber = false,
+    this.senderLabel = 'Sender number',
+    this.senderHint = 'e.g. 0772123456',
     required this.stripLeadingZero,
     required this.icon,
   });
@@ -77,15 +83,19 @@ enum ShortcodeMethod {
   final String numberHint;
   final String amountLabel;
   final bool needsAgentCode;
+  final bool needsSenderNumber;
+  final String senderLabel;
+  final String senderHint;
   final bool stripLeadingZero;
   final IconData icon;
 
-  String build(String target, String amount) {
+  /// [sender] is required (non-empty) only when [needsSenderNumber] is true.
+  String build(String target, String amount, {String sender = ''}) {
     return switch (this) {
       ShortcodeMethod.agentToAgent => '*153*3*$target*$amount#',
       ShortcodeMethod.cashIn => '*153*1*1*$target*$amount#',
       ShortcodeMethod.airtime => '*153*4*$target*$amount#',
-      ShortcodeMethod.cashDeposit => '*153*6*$target*$amount#',
+      ShortcodeMethod.cashDeposit => '*153*6*$sender*$target*$amount#',
     };
   }
 }

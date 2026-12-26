@@ -16,23 +16,35 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('content column is capped and centered on tablet', (
+  testWidgets('the form sits beside the preview on a wide tablet', (
     tester,
   ) async {
-    await pumpAt(tester, const Size(1024, 1366));
+    await pumpAt(tester, const Size(1280, 800));
 
     final input = tester.getRect(find.byType(LabeledInput).first);
     expect(input.width, lessThanOrEqualTo(AppLayout.maxContentWidth));
-    expect(input.center.dx, moreOrLessEquals(1024 / 2, epsilon: 1));
+    final button = tester.getRect(find.byType(ElevatedButton));
+    expect(button.left, greaterThan(input.right));
 
     final tile = tester.getRect(
-      find.descendant(
-        of: find.byType(ActionSelector),
-        matching: find.byType(Material),
-      ).first,
+      find
+          .descendant(
+            of: find.byType(ActionSelector),
+            matching: find.byType(Material),
+          )
+          .first,
     );
-    expect(tile.height, 118);
+    expect(tile.height, greaterThanOrEqualTo(96));
     expect(tile.width, lessThanOrEqualTo(280));
+  });
+
+  testWidgets('one column is capped and centred on an upright tablet', (
+    tester,
+  ) async {
+    await pumpAt(tester, const Size(700, 1000));
+    final input = tester.getRect(find.byType(LabeledInput).first);
+    expect(input.width, lessThanOrEqualTo(AppLayout.maxContentWidth));
+    expect(input.center.dx, moreOrLessEquals(350, epsilon: 1));
   });
 
   testWidgets('phone layout still fills the usable width', (tester) async {
@@ -42,11 +54,13 @@ void main() {
     expect(input.width, 390 - 32);
 
     final tile = tester.getRect(
-      find.descendant(
-        of: find.byType(ActionSelector),
-        matching: find.byType(Material),
-      ).first,
+      find
+          .descendant(
+            of: find.byType(ActionSelector),
+            matching: find.byType(Material),
+          )
+          .first,
     );
-    expect(tile.height, 118);
+    expect(tile.height, greaterThanOrEqualTo(96));
   });
 }

@@ -27,11 +27,7 @@ Future<SaveTargetSheetResult?> showSaveTargetSheet(
   return showModalBottomSheet<SaveTargetSheetResult>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
     constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-    ),
     builder: (context) => Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -101,7 +97,7 @@ class _SaveTargetSheetState extends State<_SaveTargetSheet> {
 
     return SafeArea(
       top: false,
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -112,7 +108,7 @@ class _SaveTargetSheetState extends State<_SaveTargetSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD5DDD9),
+                  color: context.palette.line,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -125,7 +121,7 @@ class _SaveTargetSheetState extends State<_SaveTargetSheet> {
             const SizedBox(height: 2),
             Text(
               widget.typeLabel,
-              style: const TextStyle(color: AppColors.mutedInk, fontSize: 12),
+              style: TextStyle(color: context.palette.muted, fontSize: 12),
             ),
             const SizedBox(height: 16),
             const _FieldLabel('EcoCash name'),
@@ -135,9 +131,7 @@ class _SaveTargetSheetState extends State<_SaveTargetSheet> {
               autofocus: true,
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                hintText: 'Registered EcoCash name',
-              ),
+              decoration: const InputDecoration(hintText: 'e.g. Tendai Moyo'),
             ),
             const SizedBox(height: 12),
             const _FieldLabel('Nickname', optional: true),
@@ -147,7 +141,7 @@ class _SaveTargetSheetState extends State<_SaveTargetSheet> {
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => canSave ? _save() : null,
-              decoration: const InputDecoration(hintText: 'What you call them'),
+              decoration: const InputDecoration(hintText: 'e.g. Mai Tendai'),
             ),
             const SizedBox(height: 18),
             Row(
@@ -156,7 +150,7 @@ class _SaveTargetSheetState extends State<_SaveTargetSheet> {
                   child: TextButton(
                     onPressed: () => Navigator.of(context).pop(),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.mutedInk,
+                      foregroundColor: context.palette.muted,
                       minimumSize: const Size.fromHeight(48),
                     ),
                     child: const Text('Cancel'),
@@ -184,7 +178,7 @@ class _SaveTargetSheetState extends State<_SaveTargetSheet> {
                   style: TextButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.error,
                   ),
-                  child: const Text('Remove from saved'),
+                  child: const Text('Remove'),
                 ),
               ),
           ],
@@ -209,9 +203,9 @@ class _FieldLabel extends StatelessWidget {
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
         ),
         if (optional)
-          const Text(
+          Text(
             '  ·  optional',
-            style: TextStyle(color: AppColors.mutedInk, fontSize: 12),
+            style: TextStyle(color: context.palette.muted, fontSize: 12),
           ),
       ],
     );

@@ -1,25 +1,102 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'app_shell.dart';
+import 'core/app_scope.dart';
+import 'core/platform/native_phone_service.dart';
+import 'core/platform/secure_store.dart';
 import 'core/theme/app_theme.dart';
-import 'features/shortcode/presentation/screens/shortcode_screen.dart';
+import 'features/ledger/data/ledger_store.dart';
+import 'features/ledger/presentation/import_page.dart';
+import 'features/settings/app_settings.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(AppTheme.systemUiOverlayStyle);
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(const ShortcodeApp());
 }
 
-class ShortcodeApp extends StatelessWidget {
-  const ShortcodeApp({super.key});
+class ShortcodeApp extends StatefulWidget {
+  const ShortcodeApp({this.services, super.key});
+
+  /// Replaced in tests.
+  final AppServices? services;
+
+  @override
+  State<ShortcodeApp> createState() => _ShortcodeAppState();
+}
+
+class _ShortcodeAppState extends State<ShortcodeApp>
+    with WidgetsBindingObserver {
+  final _navigator = GlobalKey<NavigatorState>();
+  late final AppServices _services =
+      widget.services ??
+      AppServices(
+        settings: AppSettings(),
+        ledger: LedgerStore(const NativeSecureStore()),
+        phone: const NativePhoneService(),
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _services.phone.onSharedText(_openSharedText);
+    unawaited(_load());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openSharedText());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _services.phone.onSharedText(null);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    await _services.settings.load();
+    await _services.ledger.purgeOlderThan(_services.settings.keepMonths);
+  }
+
+  /// Text shared from an SMS app only fills in the import page.
+  Future<void> _openSharedText() async {
+    final text = await _services.phone.takeSharedText();
+    final context = _navigator.currentContext;
+    if (text == null || context == null || !context.mounted) return;
+    await openImport(context, text: text, isShared: true);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _services.lock.appLeft();
+    if (state == AppLifecycleState.resumed) {
+      final lock = _services.lock;
+      final wasLocked = lock.isLocked;
+      lock.appReturned();
+      if (!wasLocked && lock.isLocked) {
+        // Menus and sheets sit above the page that hides locked records.
+        _navigator.currentState?.popUntil((route) => route is! PopupRoute);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Shortcode',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      home: const ShortcodeScreen(),
+    return AppScope(
+      services: _services,
+      child: Builder(
+        builder: (context) => MaterialApp(
+          title: 'Shortcode',
+          debugShowCheckedModeBanner: false,
+          navigatorKey: _navigator,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: AppScope.of(context).settings.themeMode,
+          home: const AppShell(),
+        ),
+      ),
     );
   }
 }

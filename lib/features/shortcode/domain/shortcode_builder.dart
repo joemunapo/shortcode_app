@@ -18,25 +18,42 @@ class ShortcodeBuildResult {
 class ShortcodeBuilder {
   const ShortcodeBuilder();
 
+  /// Local safety limit for one Cash In, in whole US dollars. The agent can
+  /// change it in Settings. It never overrides EcoCash's own limits.
+  static const defaultCashInMaxUsd = 500;
+
   ShortcodeBuildResult build({
     required ShortcodeMethod method,
     required String rawTarget,
     required String rawAmount,
+    String rawSender = '',
+    int cashInMaxUsd = defaultCashInMaxUsd,
   }) {
+    var sender = '';
+    if (method.needsSenderNumber) {
+      sender = _normalizeZimNumber(rawSender);
+      if (!_isValidZimMsisdn(sender)) {
+        return ShortcodeBuildResult.invalid(
+          'Enter a sender number like 0772123456.',
+          method.baseCode,
+        );
+      }
+    }
+
     final target = method.needsAgentCode
-        ? _sanitizeAgentCode(rawTarget)
+        ? rawTarget.trim()
         : _normalizeZimNumber(rawTarget);
 
     if (method.needsAgentCode) {
       if (!_isValidAgentCode(target)) {
         return ShortcodeBuildResult.invalid(
-          'Enter a valid agent code with 4 to 6 digits.',
+          'Enter an agent code with 4 to 6 digits.',
           method.baseCode,
         );
       }
     } else if (!_isValidZimMsisdn(target)) {
       return ShortcodeBuildResult.invalid(
-        'Enter a valid Zimbabwe number, for example 0772123456.',
+        'Enter a number like 0772123456.',
         method.baseCode,
       );
     }
@@ -44,19 +61,44 @@ class ShortcodeBuilder {
     final amount = _sanitizeIntegerAmount(rawAmount);
     if (amount == null) {
       return ShortcodeBuildResult.invalid(
-        'Enter a whole USD amount with no cents.',
+        'Enter whole dollars, no cents.',
         method.baseCode,
       );
     }
 
-    final dialTarget = method.stripLeadingZero
-        ? target.replaceFirst(RegExp('^0'), '')
-        : target;
+    if (exceedsCashInMax(method, int.parse(amount), cashInMaxUsd)) {
+      return ShortcodeBuildResult.invalid(
+        'Enter USD $cashInMaxUsd or less.',
+        method.baseCode,
+      );
+    }
 
-    return ShortcodeBuildResult.valid(method.build(dialTarget, amount));
+    String stripped(String number) => method.stripLeadingZero
+        ? number.replaceFirst(RegExp('^0'), '')
+        : number;
+
+    return ShortcodeBuildResult.valid(
+      method.build(stripped(target), amount, sender: stripped(sender)),
+    );
+  }
+
+  /// Only Cash In has a local limit. No other method inherits it.
+  bool exceedsCashInMax(ShortcodeMethod method, int amountUsd, int maxUsd) =>
+      method == ShortcodeMethod.cashIn && amountUsd > maxUsd;
+
+  /// Returns the whole-dollar amount when valid, or null. Never rounds.
+  int? validAmount(String input) {
+    final amount = _sanitizeIntegerAmount(input);
+    return amount == null ? null : int.parse(amount);
   }
 
   String normalizePhoneCandidate(String input) => _normalizeZimNumber(input);
+
+  /// Returns the normalized phone number when valid, or null.
+  String? normalizedValidPhone(String input) {
+    final number = _normalizeZimNumber(input);
+    return _isValidZimMsisdn(number) ? number : null;
+  }
 
   /// Returns the normalized target when it is valid on its own
   /// (regardless of amount), or null.
@@ -65,7 +107,7 @@ class ShortcodeBuilder {
     required String rawTarget,
   }) {
     if (method.needsAgentCode) {
-      final code = _sanitizeAgentCode(rawTarget);
+      final code = rawTarget.trim();
       return _isValidAgentCode(code) ? code : null;
     }
     final number = _normalizeZimNumber(rawTarget);
@@ -73,16 +115,12 @@ class ShortcodeBuilder {
   }
 
   String _normalizeZimNumber(String input) {
-    var number = input.replaceAll(RegExp(r'[^0-9+]'), '');
+    final number = input.replaceAll(RegExp(r'[\s()\-]'), '');
     if (number.isEmpty) return '';
     if (number.startsWith('+263')) return '0${number.substring(4)}';
     if (number.startsWith('263')) return '0${number.substring(3)}';
     if (RegExp(r'^7\d{8}$').hasMatch(number)) return '0$number';
     return number;
-  }
-
-  String _sanitizeAgentCode(String input) {
-    return input.replaceAll(RegExp(r'\D'), '');
   }
 
   bool _isValidZimMsisdn(String number) {
@@ -94,8 +132,7 @@ class ShortcodeBuilder {
   }
 
   String? _sanitizeIntegerAmount(String input) {
-    var value = input.trim().replaceAll(RegExp(r'\s'), '');
-    if (value.contains('.') || value.contains(',')) return null;
+    final value = input.trim();
     if (!RegExp(r'^\d+$').hasMatch(value)) return null;
     final parsed = int.tryParse(value);
     if (parsed == null || parsed <= 0) return null;
