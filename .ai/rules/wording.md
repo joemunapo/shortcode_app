@@ -51,8 +51,8 @@ These are limits, not targets.
 
 ## Text that must stay
 
-- "Manually imported; not independently verified." on proof of payment images.
-- "short_code by Joe Munapo" on shared images.
+- Show the full recipient name on payment proofs. Leave out import disclaimers.
+- "Shortcode" with the GitHub icon and "joemunapo" on shared images.
 - "Not an official EcoCash app." in Settings.
 - "Not profit" under commission, and "Not earnings" under float received.
 

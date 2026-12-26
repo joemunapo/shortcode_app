@@ -15,14 +15,13 @@ class AppSettings extends ChangeNotifier {
   static const _shopKey = 'shop_name';
   static const _cashierKey = 'cashier_name';
   static const _keepMonthsKey = 'keep_months';
+  // Dismissing the card is a preference. Only the encrypted inbox cursor
+  // records consent, so restoring preferences cannot enable SMS access.
+  static const _importSetupKey = 'import_setup_dismissed';
   static const _lowFloatKey = 'low_float_usd';
 
   static const highestCashInMax = 99999;
   static const keepOptions = [3, 6, 12, 24];
-
-  /// Reading SMS automatically needs Google Play's approval for READ_SMS and
-  /// RECEIVE_SMS. Until that is granted no build may request them.
-  static const automaticSmsApproved = false;
 
   Future<void>? _loading;
   bool _isLoaded = false;
@@ -35,6 +34,7 @@ class AppSettings extends ChangeNotifier {
   String _shop = '';
   String _cashier = '';
   int _keepMonths = 12;
+  bool _importSetupDismissed = false;
   int? _lowFloatUsd;
 
   bool get isLoaded => _isLoaded;
@@ -47,6 +47,7 @@ class AppSettings extends ChangeNotifier {
   String get shop => _shop;
   String get cashier => _cashier;
   int get keepMonths => _keepMonths;
+  bool get showImportSetup => _isLoaded && !_importSetupDismissed;
   int? get lowFloatUsd => _lowFloatUsd;
 
   Future<void> load() => _loading ??= _load();
@@ -66,6 +67,7 @@ class AppSettings extends ChangeNotifier {
     _cashier = prefs.getString(_cashierKey) ?? '';
     final months = prefs.getInt(_keepMonthsKey);
     if (keepOptions.contains(months)) _keepMonths = months!;
+    _importSetupDismissed = prefs.getBool(_importSetupKey) ?? false;
     _lowFloatUsd = prefs.getInt(_lowFloatKey);
     _isLoaded = true;
     notifyListeners();
@@ -124,6 +126,13 @@ class AppSettings extends ChangeNotifier {
   Future<void> setKeepMonths(int months) {
     _keepMonths = months;
     return _set(_keepMonthsKey, months);
+  }
+
+  Future<void> dismissImportSetup() async {
+    await load();
+    if (_importSetupDismissed) return;
+    _importSetupDismissed = true;
+    await _set(_importSetupKey, true);
   }
 
   Future<void> setLowFloatUsd(int? usd) {

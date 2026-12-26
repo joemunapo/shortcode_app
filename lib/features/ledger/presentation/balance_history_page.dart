@@ -79,6 +79,7 @@ class _BalanceHistoryPageState extends State<BalanceHistoryPage> {
     ];
 
     var cashIn = 0, cashInConfirmed = 0, cashInManual = 0;
+    var cashOut = 0, cashOutConfirmed = 0, cashOutManual = 0;
     var floatIn = 0, commission = 0;
     for (final e in ledger.entries) {
       if (!e.counts ||
@@ -90,6 +91,12 @@ class _BalanceHistoryPageState extends State<BalanceHistoryPage> {
       if (e.kind == EntryKind.cashIn) {
         cashIn += e.amountMinor!;
         e.status == EntryStatus.confirmed ? cashInConfirmed++ : cashInManual++;
+      }
+      if (e.kind == EntryKind.cashOut) {
+        cashOut += e.amountMinor!;
+        e.status == EntryStatus.confirmed
+            ? cashOutConfirmed++
+            : cashOutManual++;
       }
       if (e.kind == EntryKind.floatFunding && e.wallet == Flow.into) {
         floatIn += e.amountMinor!;
@@ -177,15 +184,22 @@ class _BalanceHistoryPageState extends State<BalanceHistoryPage> {
                       detail: countLine(cashInConfirmed, cashInManual),
                     ),
                     FigureTile(
+                      'Cash Out',
+                      formatFigure(cashOut, _currency),
+                      detail: countLine(cashOutConfirmed, cashOutManual),
+                    ),
+                  ),
+                  _pair(
+                    FigureTile(
                       'Float received',
                       formatFigure(floatIn, _currency),
                       detail: 'Not earnings',
                     ),
-                  ),
-                  FigureTile(
-                    'Commission',
-                    formatFigure(commission, _currency),
-                    detail: 'Not profit',
+                    FigureTile(
+                      'Commission',
+                      formatFigure(commission, _currency),
+                      detail: 'Not profit',
+                    ),
                   ),
                 ],
               ),

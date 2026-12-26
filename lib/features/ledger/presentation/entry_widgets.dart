@@ -43,7 +43,9 @@ extension EntryText on LedgerEntry {
   String get timeLine {
     final time = formatClock(occurredAt);
     return switch (this) {
-      _ when status == EntryStatus.unmatched => 'SMS $time · no dial found',
+      _ when status == EntryStatus.unmatched && kind == EntryKind.cashOut =>
+        'SMS $time · check records',
+      _ when status == EntryStatus.unmatched => 'SMS $time · no dial matched',
       _ when status == EntryStatus.awaiting => '${kind.label} · dialled $time',
       _ when who == null && source == EntrySource.manual =>
         reference == null ? time : '$time · $reference',

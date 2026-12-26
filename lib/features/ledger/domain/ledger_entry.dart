@@ -105,6 +105,7 @@ enum EntrySource {
   dial('Dialled here'),
   smsPasted('Pasted SMS'),
   smsShared('Shared SMS'),
+  smsInbox('Automatic import'),
   manual('Recorded by hand');
 
   const EntrySource(this.label);
@@ -116,6 +117,7 @@ enum EntrySource {
 enum TimeSource {
   dialled('dialled'),
   imported('imported'),
+  received('received'),
   entered('entered');
 
   const TimeSource(this.label);

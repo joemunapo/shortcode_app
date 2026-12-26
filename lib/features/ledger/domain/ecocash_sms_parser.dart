@@ -25,6 +25,7 @@ class EcoCashSms {
     this.amountMinor,
     this.name,
     this.agentCode,
+    this.senderPhone,
     this.reference,
     this.commissionMinor,
     this.walletBalanceMinor,
@@ -37,6 +38,8 @@ class EcoCashSms {
   final int? amountMinor;
   final String? name;
   final String? agentCode;
+  final String? senderPhone;
+  String? get number => senderPhone ?? agentCode;
   final String? reference;
   final int? commissionMinor;
   final int? walletBalanceMinor;
@@ -48,18 +51,15 @@ class EcoCashSms {
   bool hasSameFacts(LedgerEntry entry) =>
       entry.amountMinor == amountMinor &&
       entry.name == name &&
-      (agentCode == null || entry.number == agentCode) &&
+      (number == null || entry.number == number) &&
       entry.currency == (currency ?? Currency.usd) &&
       entry.commissionMinor == commissionMinor &&
       entry.walletBalanceMinor == walletBalanceMinor &&
       entry.commissionBalanceMinor == commissionBalanceMinor;
 }
 
-/// Reads only the message formats in the owner's brief, matched end to end.
-/// Anything different is reported as incomplete or unknown and never guessed.
-///
-/// These formats come from illustrations, not from verified live messages.
-/// Check them against real, redacted samples before release.
+/// Match each known confirmation end to end. A balance increase alone
+/// cannot distinguish a customer Cash Out from incoming agent float.
 class EcoCashSmsParser {
   const EcoCashSmsParser();
 
@@ -75,6 +75,11 @@ class EcoCashSmsParser {
   static final _cashIn = _re(
     '^$_money Cash-? ?In sent to (.{1,60}?)\\. ?COMM: ?$_money\\. ?'
     'TXN ID: ?$_reference\\. ?New balance: ?$_money\\.?\$',
+  );
+  static final _cashOut = _re(
+    '^(?:EcoCash:? )?Cash[ -]?Out Confirmation: ?$_money transferred from '
+    r'(?:\+?263|0)?(7\d{8}) ?[-–—] ?([^\d]{1,60}?) was successful\. ?'
+    'Txn ID: ?$_reference\\. ?New wallet balance: ?$_money\\.?\$',
   );
   static final _transfer = _re(
     '^(?:EcoCash: ?)?Transfer Confirmation\\. ?$_money from '
@@ -121,6 +126,18 @@ class EcoCashSmsParser {
         balance: cashIn[8],
       );
     }
+    final cashOut = _cashOut.firstMatch(text);
+    if (cashOut != null) {
+      return _checked(
+        EntryKind.cashOut,
+        currencies: [cashOut[1]!, cashOut[6]!],
+        amount: cashOut[2]!,
+        senderPhone: '0${cashOut[3]}',
+        name: cashOut[4]!,
+        reference: cashOut[5]!,
+        balance: cashOut[7],
+      );
+    }
     final transfer = _transfer.firstMatch(text);
     if (transfer != null) {
       return _checked(
@@ -154,6 +171,7 @@ class EcoCashSmsParser {
     required String reference,
     required String name,
     String? agentCode,
+    String? senderPhone,
     String? commission,
     String? balance,
   }) {
@@ -180,6 +198,7 @@ class EcoCashSmsParser {
       amountMinor: amountMinor,
       name: _tidyName(name),
       agentCode: agentCode,
+      senderPhone: senderPhone,
       reference: hasDigit ? reference.toUpperCase() : null,
       commissionMinor: consistent && commission != null
           ? _minor(commission)

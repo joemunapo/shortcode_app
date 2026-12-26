@@ -11,24 +11,15 @@ Future<void> openReceipt(BuildContext context, String id) => Navigator.of(
   rootNavigator: true,
 ).push(MaterialPageRoute<void>(builder: (_) => ReceiptPage(id: id)));
 
-class ReceiptPage extends StatefulWidget {
+class ReceiptPage extends StatelessWidget {
   const ReceiptPage({required this.id, super.key});
 
   final String id;
 
   @override
-  State<ReceiptPage> createState() => _ReceiptPageState();
-}
-
-class _ReceiptPageState extends State<ReceiptPage> {
-  bool _showFullName = false;
-
-  @override
   Widget build(BuildContext context) {
-    final entry = AppScope.of(context).ledger.entry(widget.id);
-    final proof = entry == null
-        ? null
-        : PaymentProof.of(entry, showFullName: _showFullName);
+    final entry = AppScope.of(context).ledger.entry(id);
+    final proof = entry == null ? null : PaymentProof.of(entry);
     final document = proof?.toDocument();
     return LockGate(
       child: PageScaffold(
@@ -42,19 +33,6 @@ class _ReceiptPageState extends State<ReceiptPage> {
               ]
             : [
                 ShareDocumentPreview(document),
-                if (proof!.name != null)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text(
-                      'Show full name',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    value: _showFullName,
-                    onChanged: (on) => setState(() => _showFullName = on),
-                  ),
                 ShareDocumentButtons(
                   document: document,
                   name: 'payment-record.png',

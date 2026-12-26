@@ -8,30 +8,34 @@ import 'ledger_entry.dart';
 class PaymentProof {
   const PaymentProof._({
     required this.operation,
+    required this.isCashOut,
     required this.currency,
     required this.amountMinor,
     required this.name,
     required this.at,
     required this.isImportTime,
+    required this.receivedTime,
     required this.reference,
   });
 
   /// Null unless an imported SMS confirms the payment.
-  static PaymentProof? of(LedgerEntry entry, {bool showFullName = false}) {
+  static PaymentProof? of(LedgerEntry entry) {
     if (!entry.canShareProof) return null;
-    final name = entry.name;
     return PaymentProof._(
       operation: entry.kind.label,
+      isCashOut: entry.kind == EntryKind.cashOut,
       currency: entry.currency,
       amountMinor: entry.amountMinor!,
-      name: name == null || showFullName ? name : maskName(name),
+      name: entry.name,
       at: entry.occurredAt,
       isImportTime: entry.timeSource == TimeSource.imported,
+      receivedTime: entry.timeSource == TimeSource.received,
       reference: entry.reference!,
     );
   }
 
   final String operation;
+  final bool isCashOut;
   final Currency currency;
   final int amountMinor;
   final String? name;
@@ -40,21 +44,17 @@ class PaymentProof {
   /// EcoCash messages carry no time. When the dial is not known either, the
   /// image says when the message was imported and claims no payment time.
   final bool isImportTime;
+  final bool receivedTime;
   final String reference;
-
-  /// `S•••• C••••`. The dots do not give away how long the name is.
-  static String maskName(String name) => name
-      .split(' ')
-      .where((word) => word.isNotEmpty)
-      .map((word) => '${String.fromCharCode(word.runes.first)}••••')
-      .join(' ');
 
   ShareDocument toDocument() => ShareDocument([
     DocHeading('Payment record', operation),
     DocAmount(currency.code, formatMinor(amountMinor)),
     const DocRule(),
-    if (name != null) DocRow('Recipient', name!),
-    if (isImportTime)
+    if (name != null) DocRow(isCashOut ? 'From' : 'Recipient', name!),
+    if (receivedTime)
+      DocRow('SMS received', '${formatDate(at)}, ${formatClock(at)} CAT')
+    else if (isImportTime)
       DocRow('Imported', '${formatDate(at)}, ${formatClock(at)} CAT')
     else ...[
       DocRow('Date', formatDate(at)),
@@ -62,7 +62,6 @@ class PaymentProof {
     ],
     DocRow('Reference', reference),
     const DocRule(),
-    const DocText('Manually imported; not independently verified.'),
     const DocBrand(),
   ]);
 }

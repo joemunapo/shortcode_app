@@ -5,6 +5,7 @@ import '../../../core/harare_time.dart';
 import '../../../core/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
+import 'automatic_import_setup.dart';
 import 'balance_chart.dart';
 
 /// One line with the last balance seen in an SMS. It opens in place, and
@@ -30,9 +31,25 @@ class _BalanceStripState extends State<BalanceStrip> {
   Widget build(BuildContext context) {
     final services = AppScope.of(context);
     final last = services.ledger.lastBalance;
+    final sync = services.automatic;
+    final showSetup =
+        sync != null &&
+        !sync.enabled &&
+        services.ledger.isLoaded &&
+        !services.ledger.loadFailed &&
+        services.settings.showImportSetup;
 
     final Widget child;
-    if (last == null) {
+    if (last == null && showSetup) {
+      child = const AutomaticImportSetup();
+    } else if (last == null && sync?.enabled == true) {
+      child = _line(
+        const [TextSpan(text: 'Automatic import on')],
+        ' · Waiting for SMS',
+        Icons.mark_email_read_outlined,
+        widget.onImport,
+      );
+    } else if (last == null) {
       child = _line(
         const [TextSpan(text: 'No balance yet')],
         ' · Import SMS',
@@ -70,6 +87,7 @@ class _BalanceStripState extends State<BalanceStrip> {
             isExpanded: _isOpen,
           ),
           if (_isOpen) _details(services),
+          if (showSetup) const AutomaticImportSetup(),
         ],
       );
     }
@@ -77,7 +95,7 @@ class _BalanceStripState extends State<BalanceStrip> {
     final p = context.palette;
     return Semantics(
       container: true,
-      label: 'Last SMS balance',
+      label: last == null ? null : 'Last SMS balance',
       child: Material(
         color: p.card,
         clipBehavior: Clip.antiAlias,

@@ -81,6 +81,7 @@ ImportPreview matchSms(
           !e.hasSms &&
           sms.isRecognised &&
           e.kind == sms.kind &&
+          (sms.kind != EntryKind.cashOut || e.status == EntryStatus.manual) &&
           e.amountMinor == sms.amountMinor;
       return ImportPreview(
         sms: sms,
@@ -129,6 +130,17 @@ ImportPreview matchSms(
     );
   }
 
+  // A Cash Out is initiated by the customer. Amount alone does not
+  // establish which hand-written record it belongs to.
+  if (sms.kind == EntryKind.cashOut) {
+    return ImportPreview(
+      sms: sms,
+      outcome: ImportOutcome.ambiguous,
+      candidates: candidates,
+      replaces: replaces,
+    );
+  }
+
   final smsName = _simple(sms.name);
   String? savedName(LedgerEntry e) =>
       e.number == null ? null : _simple(nameFor?.call(e.number!));
@@ -158,8 +170,8 @@ ImportPreview matchSms(
   );
 }
 
-/// Records without an SMS that agree on type, currency and amount and are at
-/// most a day older. A dial after [at] cannot have caused the message.
+/// Unconfirmed records that agree on type, currency and amount. A cashier
+/// may record a Cash Out before or after the customer sends the money.
 List<LedgerEntry> findCandidates(
   Iterable<LedgerEntry> entries, {
   required EntryKind kind,
@@ -168,19 +180,27 @@ List<LedgerEntry> findCandidates(
   required DateTime at,
 }) {
   const window = Duration(hours: 24);
+  bool eligible(LedgerEntry e) {
+    final age = at.difference(e.occurredAt);
+    if (kind == EntryKind.cashOut) {
+      return e.status == EntryStatus.manual && age.abs() <= window;
+    }
+    return (e.status == EntryStatus.awaiting ||
+            e.status == EntryStatus.manual ||
+            e.status == EntryStatus.notCompleted) &&
+        age >= const Duration(minutes: -1) &&
+        age <= window;
+  }
+
   return [
     for (final e in entries)
       if (!e.hasSms &&
-          (e.status == EntryStatus.awaiting ||
-              e.status == EntryStatus.manual ||
-              e.status == EntryStatus.notCompleted) &&
           e.reference == null &&
           e.kind == kind &&
           e.wallet == kind.usualWallet &&
           e.currency == currency &&
           e.amountMinor == amountMinor &&
-          !e.occurredAt.isAfter(at.add(const Duration(minutes: 1))) &&
-          at.difference(e.occurredAt) <= window)
+          eligible(e))
         e,
   ];
 }

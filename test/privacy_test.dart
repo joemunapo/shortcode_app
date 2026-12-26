@@ -38,21 +38,17 @@ void main() {
         'Payment record',
         'Cash In',
         'USD 25.00',
-        'Recipient: S•••• C••••',
+        'Recipient: Sample Customer',
         'Date: 26 Dec 2026',
         'Time: 13:36 CAT',
         'Reference: CI-DEMO-0001',
-        'Manually imported; not independently verified.',
-        'short_code by Joe Munapo',
+        'Shortcode',
+        'GitHub: joemunapo',
       ]);
     });
 
-    test('the full name appears only when asked for', () {
-      expect(PaymentProof.of(paid())!.name, isNot(contains('Sample')));
-      expect(
-        PaymentProof.of(paid(), showFullName: true)!.name,
-        'Sample Customer',
-      );
+    test('shows the full recipient name on each proof', () {
+      expect(PaymentProof.of(paid())!.name, 'Sample Customer');
     });
 
     test('never has a balance, commission or number', () {
@@ -60,10 +56,7 @@ void main() {
       expect(entry.walletBalanceMinor, 32000);
       expect(entry.commissionMinor, 10);
       expect(entry.number, sampleNumber);
-      final text = PaymentProof.of(
-        entry,
-        showFullName: true,
-      )!.toDocument().text;
+      final text = PaymentProof.of(entry)!.toDocument().text;
       for (final private in ['320', '0.10', '770000000', '0770', 'alance']) {
         expect(text, isNot(contains(private)));
       }
@@ -103,6 +96,8 @@ void main() {
     }
     expect(text, contains('Cash In · 1 confirmed: USD 150.00'));
     expect(text, contains(DocBrand.name));
+    expect(text, contains('GitHub: joemunapo'));
+    expect(text, isNot(contains('by Joe Munapo')));
     expect(text, contains('Commission: USD 0.10'));
     expect(text, contains('Not profit'));
   });
@@ -132,6 +127,11 @@ void main() {
     await tester.tap(find.text('\$25.00'));
     await tester.pumpAndSettle();
     await tester.tapText('Share proof');
+    expect(find.text('Show full name'), findsNothing);
+    final preview = tester.widget<ShareDocumentPreview>(
+      find.byType(ShareDocumentPreview),
+    );
+    expect(preview.document.text, contains('Recipient: Sample Customer'));
     expect(app.phone.sharedImages, isEmpty, reason: 'only a tap shares');
     await tester.runAsync(() async {
       await tester.tap(find.text('Share image'));
@@ -244,15 +244,18 @@ void main() {
     ]);
   });
 
-  test('the build asks for no SMS, contacts or storage permission', () {
-    final manifest = File(
-      'android/app/src/main/AndroidManifest.xml',
-    ).readAsStringSync();
-    final permissions = RegExp(
-      r'<uses-permission[^>]*android:name="android\.permission\.(\w+)"',
-    ).allMatches(manifest).map((m) => m[1]).toSet();
-    expect(permissions, {'CALL_PHONE', 'READ_PHONE_STATE'});
-  });
+  test(
+    'Android only requests dialling, SIM choice and read-only SMS access',
+    () {
+      final manifest = File(
+        'android/app/src/main/AndroidManifest.xml',
+      ).readAsStringSync();
+      final permissions = RegExp(
+        r'<uses-permission[^>]*android:name="android\.permission\.(\w+)"',
+      ).allMatches(manifest).map((m) => m[1]).toSet();
+      expect(permissions, {'CALL_PHONE', 'READ_PHONE_STATE', 'READ_SMS'});
+    },
+  );
 
   test('Android offers Shortcode when plain text is shared', () {
     final manifest = File(

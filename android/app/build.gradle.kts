@@ -36,12 +36,25 @@ android {
 
     defaultConfig {
         applicationId = "shortcode.fintraqr.com"
+        manifestPlaceholders["shortcodeActivity"] = ".MainActivity"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // Local device tests use a separate launcher and application ID.
+    if (providers.gradleProperty("shortcodePreview").orNull == "true") {
+        flavorDimensions += "device"
+        productFlavors {
+            create("preview") {
+                dimension = "device"
+                applicationIdSuffix = ".preview"
+                manifestPlaceholders["shortcodeActivity"] = ".PreviewActivity"
+            }
+        }
     }
 
     signingConfigs {

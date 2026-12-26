@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../../core/platform/native_phone_service.dart';
 import '../../../core/theme/app_theme.dart';
@@ -19,7 +20,7 @@ class AboutFooter extends StatelessWidget {
   static const _githubUrl = 'https://github.com/joemunapo';
   static const _xUrl = 'https://x.com/joemunapo';
   static const shareText =
-      'I use Shortcode for quick EcoCash agent codes: $playStoreUrl\n\nBuilt by Joe Munapo, who makes custom apps, dashboards, websites, and automation for businesses.\nGitHub: $_githubUrl\nX: $_xUrl';
+      'Shortcode for EcoCash agents\n$playStoreUrl\n\nGitHub · $_githubUrl';
 
   Future<void> _openUrl(String url) async {
     try {
@@ -32,6 +33,10 @@ class AboutFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = context.palette.muted;
+    final linkStyle = IconButton.styleFrom(
+      foregroundColor: context.palette.accent,
+      minimumSize: const Size(48, 48),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: Column(
@@ -57,50 +62,21 @@ class AboutFooter extends StatelessWidget {
             alignment: WrapAlignment.center,
             spacing: 2,
             children: [
-              _FooterAction(
-                icon: Icons.code_rounded,
-                label: 'GitHub',
-                onTap: () => _openUrl(_githubUrl),
+              IconButton(
+                tooltip: 'GitHub',
+                icon: const FaIcon(FontAwesomeIcons.github, size: 18),
+                style: linkStyle,
+                onPressed: () => _openUrl(_githubUrl),
               ),
-              _FooterAction(
-                icon: Icons.alternate_email_rounded,
-                label: 'X',
-                onTap: () => _openUrl(_xUrl),
+              IconButton(
+                tooltip: 'X',
+                icon: const FaIcon(FontAwesomeIcons.xTwitter, size: 18),
+                style: linkStyle,
+                onPressed: () => _openUrl(_xUrl),
               ),
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FooterAction extends StatelessWidget {
-  const _FooterAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 15),
-      label: Text(label),
-      style: TextButton.styleFrom(
-        foregroundColor: context.palette.accent,
-        minimumSize: const Size(48, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        textStyle: const TextStyle(
-          fontFamily: 'Roboto',
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-        ),
       ),
     );
   }

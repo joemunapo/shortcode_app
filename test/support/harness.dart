@@ -7,6 +7,7 @@ import 'package:shortcode/core/harare_time.dart';
 import 'package:shortcode/core/money.dart';
 import 'package:shortcode/core/platform/native_phone_service.dart';
 import 'package:shortcode/core/platform/secure_store.dart';
+import 'package:shortcode/core/platform/sms_inbox.dart';
 import 'package:shortcode/features/day/domain/shift.dart';
 import 'package:shortcode/features/ledger/data/ledger_store.dart';
 import 'package:shortcode/features/ledger/domain/ledger_entry.dart';
@@ -36,6 +37,12 @@ String cashInSms(
 }) =>
     '$currency $amount Cash-In sent to $name. COMM: $currency $commission. '
     'TXN ID: $reference. New balance: $currency $balance';
+
+// Fictional Cash Out using the carrier's confirmation wording.
+const cashOutSms =
+    'Ecocash CashOut Confirmation: USD 200.00 transferred from 770000001 - '
+    'SAMPLE CUSTOMER was successful. Txn ID: CO250101.1200.T0000001. '
+    'New wallet balance: USD 1,109.26.';
 
 String transferSms(String amount, String reference, String balance) =>
     'Transfer Confirmation. USD $amount from 00001-SAMPLE SUPPLIER. '
@@ -117,13 +124,17 @@ class FakePhone extends NativePhoneService {
 }
 
 class TestApp {
-  TestApp({Map<String, Object> prefs = savedTargets, MemorySecureStore? store})
-    : store = store ?? MemorySecureStore() {
+  TestApp({
+    Map<String, Object> prefs = savedTargets,
+    MemorySecureStore? store,
+    SmsInbox? inbox,
+  }) : store = store ?? MemorySecureStore() {
     SharedPreferences.setMockInitialValues(prefs);
     services = AppServices(
       settings: AppSettings(),
       ledger: LedgerStore(this.store, clock: clock.call),
       phone: phone,
+      inbox: inbox,
     );
   }
 

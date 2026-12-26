@@ -27,4 +27,11 @@ Future<void> loadAppFonts() async {
   ]);
   await load('monospace', ['Roboto-Medium.ttf']);
   await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
+  final brands = FontLoader('packages/font_awesome_flutter/FontAwesomeBrands');
+  brands.addFont(
+    rootBundle.load(
+      'packages/font_awesome_flutter/lib/fonts/Font-Awesome-7-Brands-Regular-400.otf',
+    ),
+  );
+  await brands.load();
 }

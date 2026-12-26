@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'support/harness.dart';
 
@@ -95,6 +96,26 @@ void main() {
     await tester.tapText('Settings');
     expect(find.text('Built by Joe Munapo'), findsOneWidget);
   });
+
+  for (final (label, icon, url) in [
+    ('GitHub', FontAwesomeIcons.github, 'https://github.com/joemunapo'),
+    ('X', FontAwesomeIcons.xTwitter, 'https://x.com/joemunapo'),
+  ]) {
+    testWidgets('the $label logo in Settings opens the right profile', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.tapText('Settings');
+      final link = find.byTooltip(label);
+      await tester.ensureVisible(link);
+      await tester.pumpAndSettle();
+      final logo = find.descendant(of: link, matching: find.byType(FaIcon));
+      expect(tester.widget<FaIcon>(logo).icon, icon.data);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(app.phone.openedUrls, [url]);
+    });
+  }
 
   testWidgets('amount suggestions are gone', (tester) async {
     await open(tester);

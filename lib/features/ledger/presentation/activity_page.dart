@@ -348,7 +348,8 @@ class _TableRow extends StatelessWidget {
               cell(9, entry.kind.label),
               cell(
                 12,
-                entry.status == EntryStatus.unmatched
+                entry.status == EntryStatus.unmatched &&
+                        entry.kind != EntryKind.cashOut
                     ? 'No dial found'
                     : entry.who ?? '—',
                 strong: true,

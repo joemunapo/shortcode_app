@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'app_scope.dart';
 import 'theme/app_theme.dart';
@@ -74,12 +75,17 @@ class DocText extends DocLine {
 class DocBrand extends DocLine {
   const DocBrand([this.aside = '']);
 
-  static const name = 'short_code by Joe Munapo';
+  static const name = 'Shortcode';
+  static const handle = 'joemunapo';
 
   final String aside;
 
   @override
-  Iterable<String> get words => [name, if (aside.isNotEmpty) aside];
+  Iterable<String> get words => [
+    name,
+    'GitHub: $handle',
+    if (aside.isNotEmpty) aside,
+  ];
 }
 
 /// Everything an image shows. The preview and the PNG are drawn from the same
@@ -279,6 +285,29 @@ class ShareDocument {
             );
           }
           draw(name, margin + 34, y + (25 - name.height) / 2);
+          final handle = layout(
+            DocBrand.handle,
+            size: 12,
+            color: p.muted,
+            weight: FontWeight.w500,
+          );
+          const github = FontAwesomeIcons.github;
+          final icon = TextPainter(
+            text: TextSpan(
+              text: String.fromCharCode(github.codePoint),
+              style: TextStyle(
+                fontFamily: github.fontFamily,
+                package: github.fontPackage,
+                fontSize: 15,
+                height: 1,
+                color: p.ink,
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          final handleX = width - margin - handle.width;
+          draw(icon, handleX - icon.width - 5, y + (25 - icon.height) / 2);
+          draw(handle, handleX, y + (25 - handle.height) / 2);
           y += 25 + 8;
           if (line.aside.isNotEmpty) {
             final aside = layout(line.aside, size: 12, color: p.muted);
