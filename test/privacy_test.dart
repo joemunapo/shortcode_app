@@ -177,6 +177,15 @@ void main() {
     expect(find.text('Records are locked'), findsNothing);
   });
 
+  testWidgets('Settings opens the published privacy policy', (tester) async {
+    await tester.pumpApp(app);
+    await tester.tapText('Settings');
+    await tester.tapText('Privacy policy');
+    expect(app.phone.openedUrls, [
+      'https://joemunapo.github.io/shortcode_app/privacy-policy/',
+    ]);
+  });
+
   test('the build asks for no SMS, contacts or storage permission', () {
     final manifest = File(
       'android/app/src/main/AndroidManifest.xml',

@@ -267,6 +267,16 @@ class _SettingsPageState extends State<SettingsPage>
                   onTap: _chooseKeep,
                 ),
                 _Row(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Privacy policy',
+                  onTap: () => _try(
+                    () => services.phone.openUrl(
+                      'https://joemunapo.github.io/shortcode_app/privacy-policy/',
+                    ),
+                    'Couldn’t open the link.',
+                  ),
+                ),
+                _Row(
                   icon: Icons.delete_outline_rounded,
                   title: 'Delete activity',
                   detail: 'From this phone only',

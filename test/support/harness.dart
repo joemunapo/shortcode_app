@@ -62,6 +62,7 @@ class FakePhone extends NativePhoneService {
   final simIds = <String?>[];
   final openedInDialer = <String>[];
   final sharedImages = <({Uint8List png, String name, String title})>[];
+  final openedUrls = <String>[];
   int settingsOpened = 0;
   bool unlocks = true;
   String? contact;
@@ -81,6 +82,9 @@ class FakePhone extends NativePhoneService {
 
   @override
   Future<void> openDialer(String code) async => openedInDialer.add(code);
+
+  @override
+  Future<void> openUrl(String url) async => openedUrls.add(url);
 
   @override
   Future<void> openAppSettings() async => settingsOpened++;
