@@ -153,7 +153,14 @@ class _SettingsPageState extends State<SettingsPage>
     );
     if (!agreed || services.lock.isLocked) return;
     await services.ledger.deleteAll();
-    if (mounted) showMessage(context, 'Deleted.');
+    if (mounted) {
+      showMessage(
+        context,
+        services.ledger.saveFailed
+            ? 'Couldn’t delete all activity.'
+            : 'Deleted.',
+      );
+    }
   }
 
   @override

@@ -15,6 +15,19 @@ class _BrokenStore extends MemorySecureStore {
       throw const FileSystemException('full');
 }
 
+class _IntermittentStore extends MemorySecureStore {
+  bool failNextWrite = true;
+
+  @override
+  Future<void> write(String name, String? value) async {
+    if (failNextWrite) {
+      failNextWrite = false;
+      throw const FileSystemException('full');
+    }
+    await super.write(name, value);
+  }
+}
+
 void main() {
   test('records and shifts come back after a restart', () async {
     final app = TestApp();
@@ -60,6 +73,20 @@ void main() {
     await app.ledger.recordCashOut(amountMinor: 100);
     expect(app.ledger.saveFailed, isTrue);
   });
+
+  test(
+    'a later shift save retries a failed Cash Out before clearing the warning',
+    () async {
+      final app = TestApp(store: _IntermittentStore());
+      await app.ledger.recordCashOut(amountMinor: 2500);
+      expect(app.ledger.saveFailed, isTrue);
+      await app.ledger.startShift(shop: 'Demo', cashier: 'Demo');
+      expect(app.ledger.saveFailed, isFalse);
+      final again = LedgerStore(app.store);
+      await again.load();
+      expect(again.entries.single.amountMinor, 2500);
+    },
+  );
 
   test('old records go, but not from a report that is kept', () async {
     final app = TestApp();

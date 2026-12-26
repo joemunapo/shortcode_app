@@ -30,6 +30,7 @@ class LedgerStore extends ChangeNotifier {
   List<Shift> _shifts = [];
   Future<void>? _loading;
   Future<void> _writes = Future.value();
+  final Map<String, String?> _pendingWrites = {};
 
   bool _isLoaded = false;
   bool _loadFailed = false;
@@ -160,8 +161,12 @@ class LedgerStore extends ChangeNotifier {
     };
     return _writes = _writes.then((_) async {
       try {
-        for (final MapEntry(:key, :value) in values.entries) {
-          await _store.write(key, value);
+        // Retry failed documents, using the newest snapshot of each one.
+        _pendingWrites.addAll(values);
+        while (_pendingWrites.isNotEmpty) {
+          final name = _pendingWrites.keys.first;
+          await _store.write(name, _pendingWrites[name]);
+          _pendingWrites.remove(name);
         }
         if (_saveFailed) {
           _saveFailed = false;
@@ -628,8 +633,11 @@ class LedgerStore extends ChangeNotifier {
     _changed();
     _writes = _writes.then((_) async {
       try {
+        _pendingWrites.clear();
         await _store.deleteAll();
         _canSave = true;
+        _saveFailed = false;
+        notifyListeners();
       } catch (_) {
         _saveFailed = true;
         notifyListeners();
