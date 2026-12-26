@@ -22,7 +22,19 @@ class ShortcodeBuilder {
     required ShortcodeMethod method,
     required String rawTarget,
     required String rawAmount,
+    String rawSender = '',
   }) {
+    var sender = '';
+    if (method.needsSenderNumber) {
+      sender = _normalizeZimNumber(rawSender);
+      if (!_isValidZimMsisdn(sender)) {
+        return ShortcodeBuildResult.invalid(
+          'Enter a valid sender number, for example 0772123456.',
+          method.baseCode,
+        );
+      }
+    }
+
     final target = method.needsAgentCode
         ? _sanitizeAgentCode(rawTarget)
         : _normalizeZimNumber(rawTarget);
@@ -49,14 +61,21 @@ class ShortcodeBuilder {
       );
     }
 
-    final dialTarget = method.stripLeadingZero
-        ? target.replaceFirst(RegExp('^0'), '')
-        : target;
+    String stripped(String number) =>
+        method.stripLeadingZero ? number.replaceFirst(RegExp('^0'), '') : number;
 
-    return ShortcodeBuildResult.valid(method.build(dialTarget, amount));
+    return ShortcodeBuildResult.valid(
+      method.build(stripped(target), amount, sender: stripped(sender)),
+    );
   }
 
   String normalizePhoneCandidate(String input) => _normalizeZimNumber(input);
+
+  /// Returns the normalized phone number when valid, or null.
+  String? normalizedValidPhone(String input) {
+    final number = _normalizeZimNumber(input);
+    return _isValidZimMsisdn(number) ? number : null;
+  }
 
   /// Returns the normalized target when it is valid on its own
   /// (regardless of amount), or null.

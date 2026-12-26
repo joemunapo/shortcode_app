@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/platform/native_phone_service.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -24,6 +25,9 @@ class ShortcodeScreen extends StatefulWidget {
 }
 
 class _ShortcodeScreenState extends State<ShortcodeScreen> {
+  static const _lastSenderKey = 'cash_deposit_last_sender';
+
+  final _senderController = TextEditingController();
   final _targetController = TextEditingController();
   final _amountController = TextEditingController();
   final _builder = const ShortcodeBuilder();
@@ -43,6 +47,7 @@ class _ShortcodeScreenState extends State<ShortcodeScreen> {
   @override
   void initState() {
     super.initState();
+    _senderController.addListener(_refreshPreview);
     _targetController.addListener(_refreshPreview);
     _amountController.addListener(_refreshPreview);
     _refreshPreview();
@@ -51,6 +56,7 @@ class _ShortcodeScreenState extends State<ShortcodeScreen> {
 
   @override
   void dispose() {
+    _senderController.dispose();
     _targetController.dispose();
     _amountController.dispose();
     super.dispose();
@@ -62,6 +68,7 @@ class _ShortcodeScreenState extends State<ShortcodeScreen> {
         method: _method,
         rawTarget: _targetController.text,
         rawAmount: _amountController.text,
+        rawSender: _senderController.text,
       );
     });
   }
@@ -69,6 +76,7 @@ class _ShortcodeScreenState extends State<ShortcodeScreen> {
   void _selectMethod(ShortcodeMethod method) {
     setState(() {
       _method = method;
+      _senderController.clear();
       _targetController.clear();
       _amountController.clear();
       _result = ShortcodeBuildResult.invalid(
@@ -77,6 +85,22 @@ class _ShortcodeScreenState extends State<ShortcodeScreen> {
       );
     });
     _loadTargets();
+    if (method.needsSenderNumber) {
+      _prefillLastSender();
+    }
+  }
+
+  Future<void> _prefillLastSender() async {
+    final prefs = await SharedPreferences.getInstance();
+    final last = prefs.getString(_lastSenderKey);
+    if (!mounted || last == null || last.isEmpty) return;
+    if (!_method.needsSenderNumber || _senderController.text.isNotEmpty) return;
+    _senderController.text = last;
+  }
+
+  Future<void> _rememberSender(String sender) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastSenderKey, sender);
   }
 
   Future<void> _loadTargets() async {
@@ -93,22 +117,33 @@ class _ShortcodeScreenState extends State<ShortcodeScreen> {
     return null;
   }
 
-  Future<void> _pastePhone() async {
+  Future<void> _pastePhoneInto(TextEditingController controller) async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
     if (text == null || text.trim().isEmpty) return;
-    _targetController.text = _builder.normalizePhoneCandidate(text);
+    controller.text = _builder.normalizePhoneCandidate(text);
   }
 
-  Future<void> _pickContact() async {
+  Future<void> _pickContactInto(TextEditingController controller) async {
     try {
       final phone = await _phoneService.pickContactPhone();
       if (phone == null || phone.trim().isEmpty) return;
-      _targetController.text = _builder.normalizePhoneCandidate(phone);
+      controller.text = _builder.normalizePhoneCandidate(phone);
     } on PlatformException catch (error) {
       _showMessage(error.message ?? 'Could not pick a contact.');
     }
   }
+
+  List<Widget> _phoneActionButtons(TextEditingController controller) => [
+    _TinyActionButton(
+      icon: Icons.content_paste_rounded,
+      onTap: () => _pastePhoneInto(controller),
+    ),
+    _TinyActionButton(
+      icon: Icons.contacts_rounded,
+      onTap: () => _pickContactInto(controller),
+    ),
+  ];
 
   Future<void> _dial() async {
     if (!_result.isValid) {
@@ -121,11 +156,17 @@ class _ShortcodeScreenState extends State<ShortcodeScreen> {
       method: _method,
       rawTarget: _targetController.text,
     );
+    final sender = _method.needsSenderNumber
+        ? _builder.normalizedValidPhone(_senderController.text)
+        : null;
 
     try {
       await _phoneService.dial(_result.code);
       _targetController.clear();
       _amountController.clear();
+      if (sender != null) {
+        await _rememberSender(sender);
+      }
       if (target != null) {
         await _recordUse(type, target);
       }
@@ -206,13 +247,7 @@ class _ShortcodeScreenState extends State<ShortcodeScreen> {
     final matchedNamed = (matched?.isNamed ?? false) ? matched : null;
 
     final trailingButtons = <Widget>[
-      if (!isAgentCode) ...[
-        _TinyActionButton(
-          icon: Icons.content_paste_rounded,
-          onTap: _pastePhone,
-        ),
-        _TinyActionButton(icon: Icons.contacts_rounded, onTap: _pickContact),
-      ],
+      if (!isAgentCode) ..._phoneActionButtons(_targetController),
       if (validTarget != null)
         _TinyActionButton(
           icon: matchedNamed != null
@@ -245,6 +280,19 @@ class _ShortcodeScreenState extends State<ShortcodeScreen> {
                           onChanged: _selectMethod,
                         ),
                         const SizedBox(height: 18),
+                        if (_method.needsSenderNumber) ...[
+                          LabeledInput(
+                            controller: _senderController,
+                            label: _method.senderLabel,
+                            hint: _method.senderHint,
+                            keyboardType: TextInputType.phone,
+                            trailing: Wrap(
+                              spacing: 4,
+                              children: _phoneActionButtons(_senderController),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                         LabeledInput(
                           controller: _targetController,
                           label: _method.numberLabel,
