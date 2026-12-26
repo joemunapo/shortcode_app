@@ -127,6 +127,7 @@ class _SettingsPageState extends State<SettingsPage>
     );
     if (months == null || months == current || !mounted) return;
     if (months < current) {
+      if (!await services.lock.unlock() || !mounted) return;
       final agreed = await confirmAction(
         context,
         title: 'Delete older records?',
@@ -135,7 +136,7 @@ class _SettingsPageState extends State<SettingsPage>
             'This can’t be undone.',
         action: 'Delete',
       );
-      if (!agreed) return;
+      if (!agreed || services.lock.isLocked) return;
     }
     await services.settings.setKeepMonths(months);
     await services.ledger.purgeOlderThan(months);
@@ -150,7 +151,7 @@ class _SettingsPageState extends State<SettingsPage>
       message: 'Balances, shifts and reports go too. This can’t be undone.',
       action: 'Delete',
     );
-    if (!agreed) return;
+    if (!agreed || services.lock.isLocked) return;
     await services.ledger.deleteAll();
     if (mounted) showMessage(context, 'Deleted.');
   }

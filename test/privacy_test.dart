@@ -177,6 +177,34 @@ void main() {
     expect(find.text('Records are locked'), findsNothing);
   });
 
+  testWidgets('shortening retention requires unlocking records', (
+    tester,
+  ) async {
+    final locked = TestApp(prefs: {'app_lock': true});
+    locked.phone.unlocks = false;
+    locked.clock.now = DateTime.utc(2026, 5, 1);
+    await locked.ledger.recordCashOut(amountMinor: 2000);
+    locked.clock.now = at(9, 0);
+    await tester.pumpApp(locked);
+    await tester.tapText('Settings');
+    await tester.tapText('Keep records for');
+    await tester.tapText('3 months');
+    expect(find.text('Delete older records?'), findsNothing);
+    expect(locked.services.settings.keepMonths, 12);
+    expect(locked.ledger.entries, hasLength(1));
+  });
+
+  testWidgets('a shared SMS cannot reveal locked activity', (tester) async {
+    await app.services.settings.load();
+    await app.services.settings.setAppLock(true);
+    app.phone.sharedText = cashInSms('25.00', 'CI-DEMO-0001', '320.00');
+    await tester.pumpApp(app);
+    expect(find.text('Already saved'), findsNothing);
+    expect(find.text('Records are locked'), findsOneWidget);
+    await tester.tapText('Unlock');
+    expect(find.text('Already saved'), findsOneWidget);
+  });
+
   testWidgets('Settings opens the published privacy policy', (tester) async {
     await tester.pumpApp(app);
     await tester.tapText('Settings');

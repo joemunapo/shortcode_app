@@ -11,7 +11,9 @@ class LockGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lock = AppScope.of(context).lock;
+    final services = AppScope.of(context);
+    if (!services.settings.isLoaded) return const SizedBox.shrink();
+    final lock = services.lock;
     if (!lock.isLocked) return child;
     return Scaffold(
       body: Center(

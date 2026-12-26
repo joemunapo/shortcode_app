@@ -6,6 +6,7 @@ import '../../../core/harare_time.dart';
 import '../../../core/money.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/lock_gate.dart';
 import '../../shortcode/data/saved_targets_repository.dart';
 import '../../shortcode/domain/saved_target.dart';
 import '../domain/ecocash_sms_parser.dart';
@@ -21,7 +22,9 @@ Future<void> openImport(
   bool isShared = false,
 }) => Navigator.of(context, rootNavigator: true).push(
   MaterialPageRoute<void>(
-    builder: (_) => ImportPage(text: text, isShared: isShared),
+    builder: (_) => LockGate(
+      child: ImportPage(text: text, isShared: isShared),
+    ),
   ),
 );
 
