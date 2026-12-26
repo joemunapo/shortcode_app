@@ -32,6 +32,20 @@ void main() {
     expect(app.phone.calls, ['*153*1*1*770000000*21#']);
   });
 
+  testWidgets('ordinary paste cannot turn a PIN or decimal into a dial', (
+    tester,
+  ) async {
+    await open(tester, 'Agent to Agent');
+    await tester.enterText(tester.formFields.at(0), 'PIN 1234');
+    await tester.enterText(tester.formFields.at(1), '25');
+    await tester.pumpAndSettle();
+    expect(tester.canDial, isFalse);
+    await tester.enterText(tester.formFields.at(0), '01234');
+    await tester.enterText(tester.formFields.at(1), '2.50');
+    await tester.pumpAndSettle();
+    expect(tester.canDial, isFalse);
+  });
+
   testWidgets('an agent code keeps its leading zero', (tester) async {
     await open(tester, 'Agent to Agent');
     await paste(tester, 'agent code 01234 USD 50');
@@ -105,7 +119,7 @@ void main() {
     await open(tester, 'Agent to Agent');
     await paste(tester, 'cash in 0770000000 \$20');
     expect(find.text('Customer number'), findsNothing);
-    await tester.tapText('Keep Agent to Agent');
+    await tester.tapText('Cancel');
     expect(find.text('Agent code'), findsWidgets);
     expect(tester.fieldText(0), isEmpty);
   });

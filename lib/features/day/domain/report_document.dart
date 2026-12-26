@@ -9,7 +9,6 @@ import 'shift.dart';
 /// The end-of-day image. [DayReport] has no customer names, numbers or
 /// references, so none can appear here.
 ShareDocument reportDocument(DayReport r) {
-  String plain(int? minor) => minor == null ? 'Unknown' : formatMinor(minor);
   String wallet(String label, WalletReading? reading) => reading == null
       ? label
       : '$label · ${reading.source.label} ${_at(reading.at, r)}';
@@ -45,23 +44,38 @@ ShareDocument reportDocument(DayReport r) {
     ),
     const DocRule(),
     const DocSection('Cash drawer'),
-    DocRow('Opening · ${formatClock(r.openedAt)}', plain(r.openingCash)),
-    DocRow('Expected closing', plain(r.expectedCash)),
-    DocRow('Counted closing', plain(r.countedCash)),
-    DocRow('Variance', plain(r.cashVariance)),
+    DocRow(
+      'Opening · ${formatClock(r.openedAt)}',
+      formatMoneyOrUnknown(r.openingCash),
+    ),
+    DocRow('Expected closing', formatMoneyOrUnknown(r.expectedCash)),
+    DocRow('Counted closing', formatMoneyOrUnknown(r.countedCash)),
+    DocRow('Variance', formatMoneyOrUnknown(r.cashVariance)),
     const DocRule(),
     const DocSection('EcoCash wallet'),
-    DocRow(wallet('Opening', r.openingWallet), plain(r.openingWallet?.minor)),
-    DocRow(wallet('Closing', r.closingWallet), plain(r.closingWallet?.minor)),
-    DocRow('Implied Cash Out', plain(r.impliedCashOut)),
-    DocRow('Unreconciled', plain(r.unreconciled)),
+    DocRow(
+      wallet('Opening', r.openingWallet),
+      formatMoneyOrUnknown(r.openingWallet?.minor),
+    ),
+    DocRow(
+      wallet('Closing', r.closingWallet),
+      formatMoneyOrUnknown(r.closingWallet?.minor),
+    ),
+    DocRow('Implied Cash Out', formatMoneyOrUnknown(r.impliedCashOut)),
+    DocRow('Unreconciled', formatMoneyOrUnknown(r.unreconciled)),
     const DocRule(),
     const DocSection('Other'),
     if (r.movements.isEmpty)
       const DocRow('Movements', 'None')
     else
-      for (final m in r.movements) DocRow(m.kind.label, movementValue(m)),
-    DocRow('Commission', plain(r.commission)),
+      for (final m in r.movements)
+        DocRow(m.kind.label, movementValue(m, showCurrency: true)),
+    DocRow('Commission', formatMoney(r.commission)),
+    const DocText('Not profit'),
+    if (r.movements.any(
+      (m) => m.kind == EntryKind.floatFunding && m.walletMinor > 0,
+    ))
+      const DocText('Float received · Not earnings'),
     DocRow('To review', _toReview(r.unresolved)),
     if (r.note.isNotEmpty) ...[const DocRule(), DocText('Note: ${r.note}')],
     const DocRule(),
@@ -87,12 +101,13 @@ String _toReview(Map<EntryStatus, int> unresolved) => unresolved.isEmpty
       ].join('\n');
 
 /// `Cash −20.00 · Wallet +500.00`
-String movementValue(MovementTotal m) {
+String movementValue(MovementTotal m, {bool showCurrency = false}) {
   String part(String label, int minor) =>
-      '$label ${minor > 0 ? '+' : ''}${formatMinor(minor)}';
+      '$label ${showCurrency ? 'USD ' : ''}${minor > 0 ? '+' : ''}${formatMinor(minor)}';
   final parts = [
     if (m.cashMinor != 0) part('Cash', m.cashMinor),
     if (m.walletMinor != 0) part('Wallet', m.walletMinor),
   ];
-  return parts.isEmpty ? '0.00' : parts.join(' · ');
+  if (parts.isEmpty) return showCurrency ? formatMoney(0) : '0.00';
+  return parts.join(' · ');
 }

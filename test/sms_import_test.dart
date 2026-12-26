@@ -72,6 +72,11 @@ void main() {
       });
     }
 
+    test('a phone number cannot be a proof reference', () {
+      final result = preview(cashInSms('25.00', '0770000000', '75.00'));
+      expect(result.outcome, ImportOutcome.rejected);
+    });
+
     test('a phone number in the recipient cannot appear in proof', () {
       final result = preview(
         cashInSms('25.00', 'CI-DEMO-1', '75.00', name: 'DEMO 0770000000'),

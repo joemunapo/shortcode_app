@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/material.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shortcode/core/share_document.dart';
 import 'package:shortcode/features/day/domain/report_document.dart';
@@ -102,6 +103,8 @@ void main() {
     }
     expect(text, contains('Cash In · 1 confirmed: USD 150.00'));
     expect(text, contains(DocBrand.name));
+    expect(text, contains('Commission: USD 0.10'));
+    expect(text, contains('Not profit'));
   });
 
   testWidgets('images are opaque and carry no hidden text', (tester) async {
@@ -175,6 +178,33 @@ void main() {
     app.phone.unlocks = true;
     await tester.tapText('Unlock');
     expect(find.text('Records are locked'), findsNothing);
+  });
+
+  testWidgets('returning to a locked app dismisses open transaction sheets', (
+    tester,
+  ) async {
+    await app.services.settings.load();
+    await app.services.settings.setAppLock(true);
+    app.services.lock.unlockedNow();
+    await tester.pumpApp(app);
+    await tester.tapText('Activity');
+    await tester.tap(find.text('\$25.00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tapText('Change drawer cash');
+    expect(find.text('Drawer cash'), findsOneWidget);
+    final transition = tester.binding.handleAppLifecycleStateChanged;
+    transition(AppLifecycleState.inactive);
+    transition(AppLifecycleState.hidden);
+    transition(AppLifecycleState.paused);
+    app.clock.now = app.clock.now.add(const Duration(minutes: 2));
+    transition(AppLifecycleState.hidden);
+    transition(AppLifecycleState.inactive);
+    transition(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Drawer cash'), findsNothing);
+    expect(find.text('Records are locked'), findsOneWidget);
   });
 
   testWidgets('shortening retention requires unlocking records', (

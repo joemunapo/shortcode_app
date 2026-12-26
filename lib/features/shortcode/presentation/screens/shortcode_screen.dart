@@ -39,6 +39,12 @@ class ShortcodeScreenState extends State<ShortcodeScreen>
     with WidgetsBindingObserver {
   static const _lastSenderKey = 'cash_deposit_last_sender';
 
+  // Reject the whole edit. Stripping punctuation could turn 2.50 into 250.
+  static final _digits = TextInputFormatter.withFunction(
+    (old, next) =>
+        RegExp(r'^\d*$').hasMatch(next.text) ? next : TextEditingValue.empty,
+  );
+
   final _senderController = TextEditingController();
   final _targetController = TextEditingController();
   final _amountController = TextEditingController();
@@ -181,7 +187,6 @@ class ShortcodeScreenState extends State<ShortcodeScreen>
     if (plan.switchTo.isNotEmpty) {
       final method = await showPasteMethodSheet(
         context,
-        current: _method,
         options: plan.switchTo,
       );
       if (method == null || !mounted) return;
@@ -586,9 +591,7 @@ class ShortcodeScreenState extends State<ShortcodeScreen>
         label: _method.numberLabel,
         hint: _method.numberHint,
         keyboardType: TextInputType.phone,
-        inputFormatters: isAgentCode
-            ? [FilteringTextInputFormatter.digitsOnly]
-            : const [],
+        inputFormatters: isAgentCode ? [_digits] : const [],
         isPasted: _pasted.containsKey(_targetController),
         actions: [
           if (isAgentCode)
@@ -649,7 +652,7 @@ class ShortcodeScreenState extends State<ShortcodeScreen>
         label: _method.amountLabel,
         hint: 'e.g. 10',
         keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        inputFormatters: [_digits],
         isPasted: _pasted.containsKey(_amountController),
         error: amount != null && _builder.exceedsCashInMax(_method, amount, max)
             ? 'Enter USD $max or less.'

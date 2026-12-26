@@ -1,3 +1,4 @@
+import '../../../core/message_privacy.dart';
 import '../../../core/money.dart';
 import 'ledger_entry.dart';
 
@@ -90,9 +91,6 @@ class EcoCashSmsParser {
   static final _anyReference = _re(
     '(?:TXN ID|Approval Code):? ?([A-Z0-9]+(?:[.\\-][A-Z0-9]+)+)',
   );
-  static final _secret = _re(
-    r'\b(?:pin|otp|passcode|password|one[ \-]?time|verification code)\b',
-  );
 
   EcoCashSms parse(String raw) {
     if (raw.trim().isEmpty || raw.length > maxLength) {
@@ -106,7 +104,7 @@ class EcoCashSmsParser {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
 
-    if (_secret.hasMatch(text)) {
+    if (secretLabel.hasMatch(text)) {
       return const EcoCashSms(verdict: SmsVerdict.secret);
     }
     final cashIn = _cashIn.firstMatch(text);
@@ -159,7 +157,10 @@ class EcoCashSmsParser {
   }) {
     // The full name can appear on a shared proof. Never treat a number
     // embedded in the name as part of a person's name.
-    if (RegExp(r'\d').hasMatch(name)) {
+    if (RegExp(r'\d').hasMatch(name) ||
+        RegExp(
+          r'^(?:0|263)?7\d{8}$',
+        ).hasMatch(reference.replaceAll(RegExp(r'[.\-]'), ''))) {
       return const EcoCashSms(verdict: SmsVerdict.unknown);
     }
     final currency = Currency.fromCode(currencies.first);

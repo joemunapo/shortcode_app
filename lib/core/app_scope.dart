@@ -8,7 +8,7 @@ import 'platform/native_phone_service.dart';
 
 /// Whether private screens and balances are open. Never in the way of dialling.
 class PrivacyLock extends ChangeNotifier {
-  PrivacyLock(this._settings, this._phone);
+  PrivacyLock(this._settings, this._phone, this._now);
 
   static const _graceAfterLeaving = Duration(minutes: 1);
 
@@ -16,6 +16,7 @@ class PrivacyLock extends ChangeNotifier {
 
   final AppSettings _settings;
   final NativePhoneService _phone;
+  final DateTime Function() _now;
   bool _unlocked = false;
   bool? _balanceHiddenNow;
   DateTime? _leftAt;
@@ -59,12 +60,12 @@ class PrivacyLock extends ChangeNotifier {
     notifyListeners();
   }
 
-  void appLeft() => _leftAt ??= DateTime.now();
+  void appLeft() => _leftAt ??= _now();
 
   void appReturned() {
     final left = _leftAt;
     _leftAt = null;
-    if (left == null || DateTime.now().difference(left) < _graceAfterLeaving) {
+    if (left == null || _now().difference(left) < _graceAfterLeaving) {
       return;
     }
     _unlocked = false;
@@ -87,7 +88,7 @@ class AppServices {
     required this.settings,
     required this.ledger,
     required this.phone,
-  }) : lock = PrivacyLock(settings, phone);
+  }) : lock = PrivacyLock(settings, phone, ledger.now);
 
   final AppSettings settings;
   final LedgerStore ledger;

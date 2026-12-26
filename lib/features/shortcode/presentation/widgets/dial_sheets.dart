@@ -63,7 +63,7 @@ Future<DialFallback?> showNotDialledSheet(
           ),
         OutlinedButton(
           onPressed: () => Navigator.pop(context, DialFallback.openDialer),
-          child: const Text('Open phone dialer'),
+          child: const Text('Open phone dialler'),
         ),
       ],
     ),

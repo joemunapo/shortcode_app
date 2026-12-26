@@ -249,6 +249,7 @@ void main() {
         'Your verification code is 445566.',
         '445566 is your OTP',
         'One-time code 445566',
+        'Your login code 445566',
       ]) {
         final cash = read('0770000000 $secret');
         expect(cash.amounts, isEmpty, reason: secret);

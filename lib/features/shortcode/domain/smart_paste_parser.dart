@@ -1,3 +1,4 @@
+import '../../../core/message_privacy.dart';
 import 'shortcode_builder.dart';
 import 'shortcode_method.dart';
 
@@ -76,9 +77,6 @@ class SmartPasteParser {
   );
   static final _dashes = RegExp('[\u2010-\u2015\u2212]');
 
-  static final _secret = _re(
-    r'\b(?:pin|otp|passcode|password|cvv|one[ \-]?time|verification\s+code)\b',
-  );
   static final _labelledReference = _re(
     r'\b(?:(?:txn|transaction|trans)(?:\s*(?:id|no|ref|reference|number))?|'
     r'ref(?:erence)?(?:\s*(?:id|no|number|code))?|'
@@ -224,7 +222,7 @@ class SmartPasteParser {
     final intents = _readIntents(original, issues);
     // A code can come before or after its label. In a security message
     // only explicitly marked money is safe to extract.
-    if (_secret.hasMatch(original)) {
+    if (secretLabel.hasMatch(original)) {
       final amounts = <int>{};
       _readMoney(text, issues, (number) {
         final value = _wholeDollars(number, issues);

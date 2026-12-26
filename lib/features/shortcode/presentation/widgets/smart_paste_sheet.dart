@@ -25,7 +25,6 @@ class PasteChoice {
 /// Asks which transaction type the pasted text is for.
 Future<ShortcodeMethod?> showPasteMethodSheet(
   BuildContext context, {
-  required ShortcodeMethod current,
   required List<ShortcodeMethod> options,
 }) {
   final only = options.length == 1 ? options.single : null;
@@ -44,7 +43,7 @@ Future<ShortcodeMethod?> showPasteMethodSheet(
           ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text('Keep ${current.title}'),
+          child: const Text('Cancel'),
         ),
       ],
     ),
@@ -59,7 +58,7 @@ Future<PasteChoice?> showSmartPasteSheet(
     context,
     title: plan.looksLikeConfirmation ? 'Already paid?' : 'Check the paste',
     subtitle: plan.looksLikeConfirmation
-        ? 'This is an EcoCash confirmation. Dialling again pays twice.'
+        ? 'Check the SMS before dialling again. You could pay twice.'
         : null,
     builder: (context) => _SmartPasteForm(plan),
   );

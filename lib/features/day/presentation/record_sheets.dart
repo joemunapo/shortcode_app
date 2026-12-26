@@ -84,8 +84,8 @@ class _CashOutFormState extends State<_CashOutForm> with _RecordForm {
         amountField(),
         FormFieldBox(
           controller: _reference,
-          label: 'Reference',
-          hint: 'Optional',
+          label: 'Reference (optional)',
+          hint: 'CO-1234',
           maxLength: 40,
           textCapitalization: TextCapitalization.characters,
           error: isUsed ? 'This reference is already saved.' : null,

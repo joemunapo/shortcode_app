@@ -71,7 +71,15 @@ class _ShortcodeAppState extends State<ShortcodeApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) _services.lock.appLeft();
-    if (state == AppLifecycleState.resumed) _services.lock.appReturned();
+    if (state == AppLifecycleState.resumed) {
+      final lock = _services.lock;
+      final wasLocked = lock.isLocked;
+      lock.appReturned();
+      if (!wasLocked && lock.isLocked) {
+        // Menus and sheets sit above the page that hides locked records.
+        _navigator.currentState?.popUntil((route) => route is! PopupRoute);
+      }
+    }
   }
 
   @override

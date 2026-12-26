@@ -50,7 +50,7 @@ DateTime toHarareWallClock(DateTime time) {
   return DateTime(t.year, t.month, t.day, t.hour, t.minute);
 }
 
-/// `13:37` today, otherwise `Thu 24 Dec, 16:20`.
+/// `13:37` today, otherwise `24 Dec 2026, 16:20`.
 String formatWhen(DateTime time, DateTime now) => isSameHarareDay(time, now)
     ? formatClock(time)
-    : '${formatDay(time)}, ${formatClock(time)}';
+    : '${formatDate(time)}, ${formatClock(time)}';

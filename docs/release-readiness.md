@@ -82,7 +82,8 @@ later. This branch is built that way.
 ## Known limits
 
 - EcoCash message formats come from the samples in the brief. Other wordings are
-  refused or saved for review, never counted.
+  refused or saved for review, never counted. The parser has no verified
+  Cash Deposit format. A Cash Deposit dial cannot yet be matched to an SMS.
 - No real SIM, carrier or payment was used.
 - Agent codes are 4 to 6 digits. No source was found for 7.
 - One EcoCash wallet per phone.
@@ -102,7 +103,8 @@ later. This branch is built that way.
    separate Android preferences and exported images.
 3. Check the Data safety form in Play Console against the same facts.
 4. Test on a phone with an EcoCash SIM: one small Cash In and one Cash Deposit,
-   done by the agent. Import both messages.
+   done by the agent. Check Cash In import. Get a redacted Cash Deposit
+   sample and verify its format and matching before enabling that import.
 5. Test a phone with two SIMs, and a tablet without one.
 6. Update the Play Store screenshots.
 7. Merge. Build with the real key. Release to internal testing first, then a

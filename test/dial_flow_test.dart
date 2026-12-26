@@ -63,7 +63,7 @@ void main() {
     expect(find.text('Phone permission is off'), findsOneWidget);
     expect(app.phone.openedInDialer, isEmpty);
     expect(app.ledger.entries, isEmpty);
-    await tester.tapText('Open phone dialer');
+    await tester.tapText('Open phone dialler');
     expect(app.phone.openedInDialer, ['*153*1*1*770000000*25#']);
     expect(app.phone.calls, hasLength(1), reason: 'it never tries again');
     expect(app.ledger.entries, isEmpty);

@@ -60,7 +60,7 @@ class LabeledInput extends StatelessWidget {
           ),
         ),
         Semantics(
-          label: isPasted ? '$label, from paste, check it' : label,
+          label: isPasted ? '$label, pasted' : label,
           child: TextField(
             controller: controller,
             keyboardType: keyboardType,
