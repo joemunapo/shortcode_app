@@ -6,6 +6,7 @@ import '../../core/platform/native_phone_service.dart';
 import '../../core/platform/sms_inbox.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../ledger/presentation/automatic_import_setup.dart';
 import '../ledger/presentation/import_page.dart';
 
 import '../shortcode/presentation/widgets/dial_sheets.dart';
@@ -73,20 +74,16 @@ class _SettingsPageState extends State<SettingsPage>
       if (on) {
         final agreed = await confirmAction(
           context,
-          title: 'Import new EcoCash messages?',
-          message:
-              'Android grants access to your SMS inbox. '
-              'Shortcode Preview checks only new SMS from ${SmsInbox.sender} '
-              'while open and when you return. It saves recognised transaction '
-              'details encrypted on this phone. Message text is discarded. '
-              'You can turn this off at any time.',
-          action: 'Continue',
+          title: 'Automatic import',
+          message: AutomaticImportSetup.disclosure,
+          action: 'Allow SMS access',
         );
         if (!agreed || !mounted || services.lock.isLocked) return;
         await sync.enable();
       } else {
         await sync.disable();
       }
+      await services.settings.dismissImportSetup();
       if (sync.denied && mounted) {
         showMessage(context, 'SMS permission is off.');
       }

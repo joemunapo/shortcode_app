@@ -3,13 +3,13 @@
     <uses-permission android:name="android.permission.CALL_PHONE"/>
     <!-- Lists the SIMs so the agent can pick the EcoCash line. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
-    <!-- Everything except dialling works on tablets without a SIM. -->
+    <!-- Optional automatic import of new EcoCash confirmations. -->
+    <uses-permission android:name="android.permission.READ_SMS"/>
+    <!-- A SIM is not required for manual records or SMS sharing. -->
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false"/>
 
-    <!-- READ_SMS and RECEIVE_SMS are left out on purpose. Automatic import
-         needs Google Play approval first. See docs/release-readiness.md. -->
     <application
         android:label="Shortcode"
         android:name="${applicationName}"

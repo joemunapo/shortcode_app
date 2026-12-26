@@ -1,17 +1,26 @@
-import 'package:shortcode/features/ledger/data/ledger_store.dart';
+import 'dart:ui' show Size;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shortcode/core/platform/sms_inbox.dart';
 import 'package:shortcode/features/ledger/data/automatic_import.dart';
+import 'package:shortcode/features/ledger/data/ledger_store.dart';
 import 'package:shortcode/features/ledger/domain/ledger_entry.dart';
 import 'package:shortcode/features/ledger/domain/payment_proof.dart';
+import 'package:shortcode/features/settings/app_settings.dart';
+
 import 'support/harness.dart';
 
 class FakeInbox extends SmsInbox {
   bool allowed = true;
   int reads = 0;
+  int requests = 0;
   final messages = <InboxMessage>[];
   @override
-  Future<bool> permission({bool ask = false}) async => allowed;
+  Future<bool> permission({bool ask = false}) async {
+    if (ask) requests++;
+    return allowed;
+  }
+
   @override
   Future<List<InboxMessage>> read(int since, int after) async {
     reads++;
@@ -263,4 +272,112 @@ void main() {
       expect(app.ledger.entries.where((e) => e.counts), isEmpty);
     },
   );
+
+  testWidgets('first launch offers automatic import before opening Settings', (
+    tester,
+  ) async {
+    final inbox = FakeInbox();
+    final first = TestApp(inbox: inbox);
+    await tester.pumpApp(first);
+    expect(find.text('Automatic import'), findsOneWidget);
+    expect(find.text('Allow SMS access').hitTestable(), findsOneWidget);
+    expect(
+      find.text(
+        'The Shortcode app reads new EcoCash texts to log payments on your phone.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Dial EcoCash'), findsOneWidget);
+    expect(inbox.requests, 0);
+    expect(inbox.reads, 0);
+    await tester.tapText('Allow SMS access');
+    expect(inbox.requests, 1);
+    expect(first.services.automatic!.enabled, isTrue);
+    expect(first.services.settings.showImportSetup, isFalse);
+    expect(inbox.reads, 1);
+    expect(find.text('Allow SMS access'), findsNothing);
+    expect(
+      find.textContaining('Automatic import on', findRichText: true),
+      findsOneWidget,
+    );
+    await tester.tapText('Settings');
+    await tester.tapText('Automatic import');
+    expect(first.services.automatic!.enabled, isFalse);
+    await tester.tapText('Dial');
+    expect(find.text('Allow SMS access'), findsNothing);
+    expect(inbox.requests, 1);
+  });
+
+  testWidgets('skip keeps dialling and manual import available after restart', (
+    tester,
+  ) async {
+    final inbox = FakeInbox();
+    final first = TestApp(inbox: inbox);
+    await tester.pumpApp(first);
+    await tester.tapText('Skip');
+    expect(find.text('Allow SMS access'), findsNothing);
+    expect(find.text('Import SMS'), findsOneWidget);
+    expect(find.text('Cash In').hitTestable(), findsOneWidget);
+    final settings = AppSettings();
+    await settings.load();
+    expect(settings.showImportSetup, isFalse);
+    expect(inbox.requests, 0);
+    expect(inbox.reads, 0);
+    await tester.tapText('Settings');
+    await tester.tapText('Automatic import');
+    expect(inbox.requests, 0);
+    await tester.tapText('Allow SMS access');
+    expect(inbox.requests, 1);
+    expect(first.services.automatic!.enabled, isTrue);
+  });
+
+  testWidgets('denying SMS does not read or repeatedly prompt', (tester) async {
+    final inbox = FakeInbox()..allowed = false;
+    final first = TestApp(inbox: inbox);
+    await tester.pumpApp(first);
+    await tester.tapText('Allow SMS access');
+    expect(find.text('Allow SMS access'), findsNothing);
+    expect(first.services.automatic!.enabled, isFalse);
+    expect(first.services.settings.showImportSetup, isFalse);
+    await first.services.automatic!.refresh();
+    expect(inbox.requests, 1);
+    expect(inbox.reads, 0);
+  });
+
+  testWidgets('existing permissions carry over and catch up without a prompt', (
+    tester,
+  ) async {
+    final inbox = FakeInbox();
+    final first = TestApp(inbox: inbox);
+    await first.ledger.setInboxCursor((
+      since: at(17, 0).millisecondsSinceEpoch,
+      after: 5,
+    ));
+    inbox.messages.add(
+      InboxMessage(
+        6,
+        at(17, 3).millisecondsSinceEpoch,
+        SmsInbox.sender,
+        cashOutSms,
+      ),
+    );
+    await tester.pumpApp(first);
+    expect(find.text('Allow SMS access'), findsNothing);
+    expect(inbox.requests, 0);
+    expect(first.ledger.entries.single.kind, EntryKind.cashOut);
+    expect(first.ledger.entries.single.status, EntryStatus.confirmed);
+    expect(first.ledger.inboxCursor!.after, 6);
+    expect(first.services.settings.showImportSetup, isFalse);
+  });
+
+  testWidgets('automatic import fits a small dialler at large text scale', (
+    tester,
+  ) async {
+    final first = TestApp(inbox: FakeInbox());
+    await tester.pumpApp(first, size: const Size(320, 640), textScale: 2);
+    expect(find.text('Automatic import'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tapText('Skip');
+    expect(find.text('Allow SMS access'), findsNothing);
+  });
 }

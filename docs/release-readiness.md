@@ -2,9 +2,9 @@
 
 Date: 26 Dec 2026. Version in this branch: 1.0.5+6.
 
-**Preview testing in progress.** PR 1 is merged. The Pixel preview adds
-opt-in SMS import and a revised payment proof. The preview APK is a separate
-install. Test an in-place update through Play internal testing before rollout.
+**Device testing in progress.** Both Android builds include automatic import,
+Cash Out confirmations and the revised proof. The test package installs
+separately. Verify an in-place update through Play internal testing before rollout.
 
 ## Muscle memory
 
@@ -53,38 +53,37 @@ All data in these images is made up.
 | Hide balance, app lock | Yes | No |
 | 320 to 1280 wide, on its side, 200% text, dark | Yes | One phone size |
 
-The Pixel preview uses local release signing. The original Play installation
-is unchanged. The emulator checks above describe the earlier manual workflow.
+The [device test package](../README.md#android-device-testing) uses local
+release signing. The original Play installation is unchanged. A separate
+emulator check used a fictional Cash Out in the Android inbox with the
+EcoCash sender label. The app confirmed it on reopening. Sharing the same
+confirmation twice kept one record.
 
 ## Permissions
 
 | Permission | Why |
 | --- | --- |
-| `CALL_PHONE` | New. Runs the code when the agent taps Dial EcoCash |
-| `READ_PHONE_STATE` | New. Lists the SIMs, to dial on the EcoCash one |
+| `CALL_PHONE` | Runs the code when the agent taps Dial EcoCash |
+| `READ_PHONE_STATE` | Lists the SIMs to choose the EcoCash line |
+| `READ_SMS` | Imports new EcoCash confirmations after consent |
 
-The old app asked for no permissions. Android asks once, on the first dial. If
-the agent says no, they can still use the phone dialer.
+The app asks for phone access on the first dial. If the agent declines, they
+can still use the phone dialler.
 
-The standard build has no SMS, contacts or storage permission.
+### Automatic SMS import
 
-### Automatic SMS import in Preview
+Google Play restricts SMS access. Complete the permissions declaration and
+obtain approval before release. The [SMS policy](https://support.google.com/googleplay/android-developer/answer/10208820)
+lists SMS-based money management as a potential exception. Approval depends
+on Google’s review of the app’s core functionality.
 
-Reading messages automatically needs `READ_SMS` or `RECEIVE_SMS`. Google Play
-restricts both and wants a declaration. Its
-[SMS policy page](https://support.google.com/googleplay/android-developer/answer/10208820)
-lists "SMS-based money management" as a use that may be allowed, only when it is
-a core feature and there is no other way. Paste and share are another way, so
-approval is not certain.
-
-Only the [separate Preview build](../README.md#shortcode-preview-on-android)
-requests `READ_SMS`. It does not request permission to send or receive SMS
-broadcasts. Before using automatic import, check that the user can decline
-access, that earlier texts and other senders are ignored and that switching
+Check both **Allow SMS access** and **Skip** on first launch, then deny or
+revoke access in Android. Verify that manual import and dialling still work.
+Confirm that earlier texts and other senders are ignored and that switching
 off stops new reads. Close and reopen the app with a new confirmation in the
-inbox. Check that it appears only once. The standard build uses paste and share.
+inbox. Check that it appears only once.
 
-A proof shows the full recipient name. Check the preview and the shared PNG.
+A proof shows the customer’s full name. Check the preview and the shared PNG.
 Both omit phone numbers, agent codes, balances and commission. Check that
 the GitHub icon and joemunapo appear on both the proof and the report.
 
@@ -110,7 +109,7 @@ the GitHub icon and joemunapo appear on both the proof and the report.
    Keep the original application ID and verify saved contacts after the update.
 2. Check that Settings opens the
    [privacy policy](https://joemunapo.github.io/shortcode_app/privacy-policy/).
-   It covers direct dialling, SIM choice, manual SMS import, encrypted activity,
+   It covers direct dialling, SIM choice, manual and automatic SMS import, encrypted activity,
    separate Android preferences and exported images.
 3. Check the Data safety form in Play Console against the same facts.
 4. Test on a phone with an EcoCash SIM: one small Cash In and one Cash Deposit,

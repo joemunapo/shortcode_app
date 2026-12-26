@@ -38,7 +38,7 @@ class _ShortcodeAppState extends State<ShortcodeApp>
         settings: AppSettings(),
         ledger: LedgerStore(const NativeSecureStore()),
         phone: const NativePhoneService(),
-        inbox: appFlavor == 'preview' ? const SmsInbox() : null,
+        inbox: const SmsInbox(),
       );
 
   @override
@@ -61,7 +61,12 @@ class _ShortcodeAppState extends State<ShortcodeApp>
   Future<void> _load() async {
     await _services.settings.load();
     await _services.ledger.purgeOlderThan(_services.settings.keepMonths);
-    if (mounted) await _services.automatic?.refresh();
+    if (!mounted) return;
+    final sync = _services.automatic;
+    if (sync == null || !sync.enabled) return;
+    // An existing consent carries over. Never offer setup again on revocation.
+    await _services.settings.dismissImportSetup();
+    if (mounted) await sync.refresh();
   }
 
   /// Text shared from an SMS app only fills in the import page.

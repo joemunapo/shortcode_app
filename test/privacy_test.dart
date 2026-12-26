@@ -244,15 +244,18 @@ void main() {
     ]);
   });
 
-  test('the build asks for no SMS, contacts or storage permission', () {
-    final manifest = File(
-      'android/app/src/main/AndroidManifest.xml',
-    ).readAsStringSync();
-    final permissions = RegExp(
-      r'<uses-permission[^>]*android:name="android\.permission\.(\w+)"',
-    ).allMatches(manifest).map((m) => m[1]).toSet();
-    expect(permissions, {'CALL_PHONE', 'READ_PHONE_STATE'});
-  });
+  test(
+    'Android only requests dialling, SIM choice and read-only SMS access',
+    () {
+      final manifest = File(
+        'android/app/src/main/AndroidManifest.xml',
+      ).readAsStringSync();
+      final permissions = RegExp(
+        r'<uses-permission[^>]*android:name="android\.permission\.(\w+)"',
+      ).allMatches(manifest).map((m) => m[1]).toSet();
+      expect(permissions, {'CALL_PHONE', 'READ_PHONE_STATE', 'READ_SMS'});
+    },
+  );
 
   test('Android offers Shortcode when plain text is shared', () {
     final manifest = File(

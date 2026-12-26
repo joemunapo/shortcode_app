@@ -284,7 +284,7 @@ class _ImportPageState extends State<ImportPage> {
           Notice(
             sms.verdict == SmsVerdict.secret
                 ? 'PIN and code messages can’t be imported.'
-                : 'Shortcode doesn’t know this message.',
+                : 'Message not recognised. Check the EcoCash confirmation.',
             tone: Tone.danger,
           ),
         ];

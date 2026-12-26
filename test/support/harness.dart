@@ -7,6 +7,7 @@ import 'package:shortcode/core/harare_time.dart';
 import 'package:shortcode/core/money.dart';
 import 'package:shortcode/core/platform/native_phone_service.dart';
 import 'package:shortcode/core/platform/secure_store.dart';
+import 'package:shortcode/core/platform/sms_inbox.dart';
 import 'package:shortcode/features/day/domain/shift.dart';
 import 'package:shortcode/features/ledger/data/ledger_store.dart';
 import 'package:shortcode/features/ledger/domain/ledger_entry.dart';
@@ -123,13 +124,17 @@ class FakePhone extends NativePhoneService {
 }
 
 class TestApp {
-  TestApp({Map<String, Object> prefs = savedTargets, MemorySecureStore? store})
-    : store = store ?? MemorySecureStore() {
+  TestApp({
+    Map<String, Object> prefs = savedTargets,
+    MemorySecureStore? store,
+    SmsInbox? inbox,
+  }) : store = store ?? MemorySecureStore() {
     SharedPreferences.setMockInitialValues(prefs);
     services = AppServices(
       settings: AppSettings(),
       ledger: LedgerStore(this.store, clock: clock.call),
       phone: phone,
+      inbox: inbox,
     );
   }
 

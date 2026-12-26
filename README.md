@@ -1,7 +1,7 @@
 # Shortcode
 
-Shortcode is an Android app for EcoCash agents. It dials USSD codes and keeps
-a daily record on the phone.
+The Shortcode app helps EcoCash agents dial USSD codes and keep a daily
+record on their phones.
 
 Package name: `shortcode.fintraqr.com`
 
@@ -11,13 +11,14 @@ Package name: `shortcode.fintraqr.com`
 - Smart Paste for numbers, agent codes and amounts
 - A Cash In limit, USD 500 to start
 - Saved and recent recipients
-- EcoCash SMS import by paste or from the Android share list
+- Automatic import of new EcoCash confirmations with SMS permission
+- Manual import by paste or from the Android share list
 - Last SMS balance, history and activity, kept on the phone
 - Shifts, Cash Out records and an end-of-day report
 - Payment proofs with the customer’s full name, amount, time and reference
 
 An incoming Cash Out confirmation adds to the wallet and subtracts from the
-cash drawer. No dial is needed. If you already recorded it by hand, Shortcode
+cash drawer. No dial is needed. If you already recorded it by hand, the Shortcode app
 matches the reference and amount. If only the amount matches, you choose
 whether it’s the same payment.
 
@@ -33,7 +34,18 @@ flutter test tool/screenshots
 The second command writes screenshots to `build/evidence`. See
 [docs/release-readiness.md](docs/release-readiness.md) for the last review.
 
-## Shortcode Preview on Android
+## Automatic import
+
+Choose **Allow SMS access** on the dial screen and grant Android permission.
+The Shortcode app checks new messages from `+263164USD` while open and
+catches up when reopened. It skips unknown formats, secrets and duplicates.
+Unmatched payments stay out of totals pending review.
+
+**Skip** leaves manual import and dialling available. You can change your
+choice in **Settings → Automatic import**. Turning it off keeps existing
+records. Turning it back on starts with new messages only.
+
+## Android device testing
 
 To build the separate ARM64 test app, run this command from the project root
 with the local signing configuration in place.
@@ -47,14 +59,10 @@ The test package `shortcode.fintraqr.com.preview` has separate storage. Use
 the same Android profile for Messages, dialling and Activity. The work
 profile and the personal profile do not share saved recipients or history.
 
-Settings → Automatic import asks for read access to SMS. The preview filters
-the inbox by the exact sender `+263164USD` and the opt-in time. It checks
-while open and catches up when reopened. It skips unknown formats, secrets
-and duplicates. Unmatched payments stay out of totals pending review.
-Turning it off leaves existing records in place. A new opt-in starts from
-that moment. The standard build contains no SMS permission.
+## Release builds
 
-## Release Builds
+Read the [SMS declaration requirements](docs/release-readiness.md#automatic-sms-import)
+before submitting a build to Google Play.
 
 Build the Play Store bundle:
 

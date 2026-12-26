@@ -39,6 +39,7 @@ open class MainActivity : FlutterActivity() {
     private val dialer by lazy { DirectDialer(this) }
     private val images by lazy { ImageExporter(this) }
     private val storage = Executors.newSingleThreadExecutor()
+    private val smsInbox = SmsInbox(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +62,7 @@ open class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        smsInbox.close()
         storage.shutdown()
         super.onDestroy()
     }
@@ -78,6 +80,7 @@ open class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        smsInbox.configure(flutterEngine)
 
         phoneChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
         phoneChannel?.setMethodCallHandler { call, result ->
@@ -182,6 +185,7 @@ open class MainActivity : FlutterActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        smsInbox.onPermissionResult(requestCode)
         if (requestCode != callPermissionRequestCode) return
         val (call, result) = pendingCall ?: return
         pendingCall = null

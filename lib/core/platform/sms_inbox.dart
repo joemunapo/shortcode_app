@@ -12,7 +12,7 @@ class InboxMessage {
 
 class SmsInbox {
   const SmsInbox();
-  static const _channel = MethodChannel('shortcode/preview-inbox');
+  static const _channel = MethodChannel('shortcode/inbox');
   static const sender = '+263164USD';
 
   Future<bool> permission({bool ask = false}) async =>

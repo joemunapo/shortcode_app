@@ -45,7 +45,7 @@ android {
         versionName = flutter.versionName
     }
 
-    // Local device testing only. Standard Play builds have no SMS permission.
+    // Local device tests use a separate launcher and application ID.
     if (providers.gradleProperty("shortcodePreview").orNull == "true") {
         flavorDimensions += "device"
         productFlavors {
