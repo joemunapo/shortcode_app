@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../../../core/platform/native_phone_service.dart';
 import '../../../core/theme/app_theme.dart';
@@ -62,10 +63,14 @@ class AboutFooter extends StatelessWidget {
                 label: 'GitHub',
                 onTap: () => _openUrl(_githubUrl),
               ),
-              _FooterAction(
-                icon: Icons.alternate_email_rounded,
-                label: 'X',
-                onTap: () => _openUrl(_xUrl),
+              IconButton(
+                tooltip: 'X',
+                icon: const FaIcon(FontAwesomeIcons.xTwitter, size: 16),
+                style: IconButton.styleFrom(
+                  foregroundColor: context.palette.accent,
+                  minimumSize: const Size(48, 48),
+                ),
+                onPressed: () => _openUrl(_xUrl),
               ),
             ],
           ),
