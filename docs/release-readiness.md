@@ -2,8 +2,9 @@
 
 Date: 26 Dec 2026. Version in this branch: 1.0.5+6.
 
-**Ready for review. Not ready for release.** Nothing was uploaded, merged or
-deployed. The open items are under [Before release](#before-release).
+**Preview testing in progress.** PR 1 is merged. The Pixel preview adds
+opt-in SMS import and a revised payment proof. The preview APK is a separate
+install. Test an in-place update through Play internal testing before rollout.
 
 ## Muscle memory
 
@@ -52,8 +53,8 @@ All data in these images is made up.
 | Hide balance, app lock | Yes | No |
 | 320 to 1280 wide, on its side, 200% text, dark | Yes | One phone size |
 
-The release build compiles with a throwaway key. It was not signed with the
-real key and not installed.
+The Pixel preview uses local release signing. The original Play installation
+is unchanged. The emulator checks above describe the earlier manual workflow.
 
 ## Permissions
 
@@ -65,9 +66,9 @@ real key and not installed.
 The old app asked for no permissions. Android asks once, on the first dial. If
 the agent says no, they can still use the phone dialer.
 
-There is no SMS, contacts or storage permission.
+The standard build has no SMS, contacts or storage permission.
 
-### Automatic SMS import: off
+### Automatic SMS import in Preview
 
 Reading messages automatically needs `READ_SMS` or `RECEIVE_SMS`. Google Play
 restricts both and wants a declaration. Its
@@ -76,8 +77,16 @@ lists "SMS-based money management" as a use that may be allowed, only when it is
 a core feature and there is no other way. Paste and share are another way, so
 approval is not certain.
 
-**Decision needed:** release with paste and share, and apply for automatic import
-later. This branch is built that way.
+Only the [separate Preview build](../README.md#shortcode-preview-on-android)
+requests `READ_SMS`. It does not request permission to send or receive SMS
+broadcasts. Before using automatic import, check that the user can decline
+access, that earlier texts and other senders are ignored and that switching
+off stops new reads. Close and reopen the app with a new confirmation in the
+inbox. Check that it appears only once. The standard build uses paste and share.
+
+A proof shows the full recipient name. Check the preview and the shared PNG.
+Both omit phone numbers, agent codes, balances and commission. Check that
+the GitHub icon and joemunapo appear on both the proof and the report.
 
 ## Known limits
 
@@ -96,7 +105,9 @@ later. This branch is built that way.
 
 ## Before release
 
-1. Review this pull request.
+1. Use an unused [version code](https://developer.android.com/studio/publish/versioning)
+   higher than the latest Play build. The original Pixel installation uses 6.
+   Keep the original application ID and verify saved contacts after the update.
 2. Check that Settings opens the
    [privacy policy](https://joemunapo.github.io/shortcode_app/privacy-policy/).
    It covers direct dialling, SIM choice, manual SMS import, encrypted activity,

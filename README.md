@@ -14,7 +14,7 @@ Package name: `shortcode.fintraqr.com`
 - EcoCash SMS import by paste or from the Android share list
 - Last SMS balance, history and activity, kept on the phone
 - Shifts, Cash Out records and an end-of-day report
-- Proof of payment images without private details
+- Payment proofs with the recipient’s full name, amount, time and reference
 
 Dialling is not payment. Only an imported SMS confirms one.
 
@@ -27,6 +27,27 @@ flutter test tool/screenshots
 
 The second command writes screenshots to `build/evidence`. See
 [docs/release-readiness.md](docs/release-readiness.md) for the last review.
+
+## Shortcode Preview on Android
+
+To build the separate ARM64 test app, run this command from the project root
+with the local signing configuration in place.
+
+```sh
+ORG_GRADLE_PROJECT_shortcodePreview=true flutter build apk --release --flavor preview --build-number=7 --target-platform android-arm64 --split-per-abi --tree-shake-icons --obfuscate --split-debug-info=build/symbols
+```
+
+The output is `build/app/outputs/flutter-apk/app-arm64-v8a-preview-release.apk`.
+The test package `shortcode.fintraqr.com.preview` has separate storage. Use
+the same Android profile for Messages, dialling and Activity. The work
+profile and the personal profile do not share saved recipients or history.
+
+Settings → Automatic import asks for read access to SMS. The preview filters
+the inbox by the exact sender `+263164USD` and the opt-in time. It checks
+while open and catches up when reopened. It skips unknown formats, secrets
+and duplicates. Unmatched payments stay out of totals pending review.
+Turning it off leaves existing records in place. A new opt-in starts from
+that moment. The standard build contains no SMS permission.
 
 ## Release Builds
 
