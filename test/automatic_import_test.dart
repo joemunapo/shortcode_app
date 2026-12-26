@@ -45,6 +45,63 @@ void main() {
     sync = AutomaticImport(app.ledger, phone);
   });
 
+  test(
+    'new inbound Cash Out needs no dial and can be pasted later without a duplicate',
+    () async {
+      await sync.enable();
+      receive(cashOutSms, sender: 'OTHER');
+      receive(cashOutSms.replaceFirst('was successful', 'failed'));
+      await sync.refresh();
+      expect(app.ledger.entries, isEmpty);
+      receive(cashOutSms, time: at(18, 4));
+      await sync.refresh();
+      final saved = app.ledger.entries.single;
+      expect(saved.kind, EntryKind.cashOut);
+      expect(saved.source, EntrySource.smsInbox);
+      expect(saved.status, EntryStatus.confirmed);
+      expect(saved.occurredAt, at(18, 4));
+      await app.import(cashOutSms, at(18, 7));
+      expect(app.ledger.entries, hasLength(1));
+    },
+  );
+
+  test(
+    'manual reference recorded after SMS arrival is reconciled on reopen',
+    () async {
+      await sync.enable();
+      receive(cashOutSms, time: at(18, 1));
+      app.clock.now = at(18, 5);
+      await app.ledger.recordCashOut(
+        amountMinor: 20000,
+        reference: 'CO250101.1200.T0000001',
+      );
+      await sync.refresh();
+      expect(app.ledger.entries.single.status, EntryStatus.confirmed);
+      expect(app.ledger.entries.single.source, EntrySource.manual);
+    },
+  );
+
+  test(
+    'a possible manual Cash Out is not automatically counted twice',
+    () async {
+      await sync.enable();
+      receive(cashOutSms, time: at(18, 1));
+      app.clock.now = at(18, 5);
+      await app.ledger.recordCashOut(amountMinor: 20000);
+      await sync.refresh();
+      final unmatched = app.ledger.entries.singleWhere(
+        (e) => e.status == EntryStatus.unmatched,
+      );
+      expect(app.ledger.entries.where((e) => e.counts), hasLength(1));
+      final manual = app.ledger.candidatesFor(unmatched).single;
+      await app.ledger.matchUnmatched(unmatched.id, manual.id);
+      expect(app.ledger.entries.single.status, EntryStatus.confirmed);
+      expect(app.ledger.entries.single.number, sampleNumber2);
+      await app.import(cashOutSms, at(18, 6));
+      expect(app.ledger.entries, hasLength(1));
+    },
+  );
+
   test('no access without consent or after Android denial', () async {
     receive(body);
     await sync.refresh();

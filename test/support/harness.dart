@@ -37,6 +37,12 @@ String cashInSms(
     '$currency $amount Cash-In sent to $name. COMM: $currency $commission. '
     'TXN ID: $reference. New balance: $currency $balance';
 
+// Fictional Cash Out using the carrier's confirmation wording.
+const cashOutSms =
+    'Ecocash CashOut Confirmation: USD 200.00 transferred from 770000001 - '
+    'SAMPLE CUSTOMER was successful. Txn ID: CO250101.1200.T0000001. '
+    'New wallet balance: USD 1,109.26.';
+
 String transferSms(String amount, String reference, String balance) =>
     'Transfer Confirmation. USD $amount from 00001-SAMPLE SUPPLIER. '
     'Approval Code: $reference. New Wallet Balance: USD $balance';

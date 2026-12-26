@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Flow;
 import 'package:flutter/services.dart';
 
 import '../../../core/app_scope.dart';
@@ -47,7 +47,7 @@ class _ImportPageState extends State<ImportPage> {
   /// Set when the person corrects the time. EcoCash messages carry none.
   DateTime? _enteredTime;
 
-  /// The chosen record. Only used when more than one could fit.
+  /// The chosen record. Only used when a match needs review.
   String? _matchId;
   bool _choseNone = false;
 
@@ -245,7 +245,7 @@ class _ImportPageState extends State<ImportPage> {
       ('Type', sms.kind.label),
       if (sms.amountMinor != null) ('Amount', money(sms.amountMinor)),
       if (sms.name != null)
-        (sms.kind == EntryKind.floatFunding ? 'From' : 'Recipient', sms.name!),
+        (sms.kind.usualWallet == Flow.into ? 'From' : 'Recipient', sms.name!),
       ('Reference', sms.reference ?? 'Missing'),
       if (sms.commissionMinor != null)
         ('Commission', money(sms.commissionMinor)),
@@ -359,7 +359,11 @@ class _ImportPageState extends State<ImportPage> {
       case ImportOutcome.ambiguous:
         return [
           _facts('Check the details', _recognised(currency), facts),
-          const SectionTitle('Which dial was it?'),
+          SectionTitle(
+            sms.kind == EntryKind.cashOut
+                ? 'Already recorded this Cash Out?'
+                : 'Which dial was it?',
+          ),
           for (final record in preview.candidates)
             ChoiceTile(
               title:
@@ -374,7 +378,9 @@ class _ImportPageState extends State<ImportPage> {
               }),
             ),
           ChoiceTile(
-            title: 'None of these',
+            title: sms.kind == EntryKind.cashOut
+                ? 'New Cash Out'
+                : 'None of these',
             isSelected: _choseNone,
             onTap: () => setState(() {
               _matchId = null;

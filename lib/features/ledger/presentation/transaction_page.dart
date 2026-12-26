@@ -274,9 +274,12 @@ class TransactionDetails extends StatelessWidget {
         ];
       case EntryStatus.unmatched:
         final candidates = ledger.candidatesFor(entry);
+        final cashOut = entry.kind == EntryKind.cashOut;
         return [
           Text(
-            candidates.isEmpty
+            cashOut
+                ? 'Check for a recorded Cash Out before adding this SMS to totals.'
+                : candidates.isEmpty
                 ? 'No matching dial here. Check the payment before adding it to totals.'
                 : 'Choose the matching dial. This SMS is outside your totals.',
           ),
@@ -284,7 +287,7 @@ class TransactionDetails extends StatelessWidget {
             ElevatedButton.icon(
               onPressed: () => showReviewMatchSheet(context, entry),
               icon: const Icon(Icons.link_rounded, size: 21),
-              label: const Text('Match a dial'),
+              label: Text(cashOut ? 'Match a record' : 'Match a dial'),
             ),
           OutlinedButton(
             onPressed: () => ledger.acceptUnmatched(entry.id),

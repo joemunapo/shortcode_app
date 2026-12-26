@@ -14,9 +14,14 @@ Package name: `shortcode.fintraqr.com`
 - EcoCash SMS import by paste or from the Android share list
 - Last SMS balance, history and activity, kept on the phone
 - Shifts, Cash Out records and an end-of-day report
-- Payment proofs with the recipient’s full name, amount, time and reference
+- Payment proofs with the customer’s full name, amount, time and reference
 
-Dialling is not payment. Only an imported SMS confirms one.
+An incoming Cash Out confirmation adds to the wallet and subtracts from the
+cash drawer. No dial is needed. If you already recorded it by hand, Shortcode
+matches the reference and amount. If only the amount matches, you choose
+whether it’s the same payment.
+
+Only an imported SMS can confirm a payment.
 
 ## Tests
 
@@ -34,7 +39,7 @@ To build the separate ARM64 test app, run this command from the project root
 with the local signing configuration in place.
 
 ```sh
-ORG_GRADLE_PROJECT_shortcodePreview=true flutter build apk --release --flavor preview --build-number=7 --target-platform android-arm64 --split-per-abi --tree-shake-icons --obfuscate --split-debug-info=build/symbols
+ORG_GRADLE_PROJECT_shortcodePreview=true flutter build apk --release --flavor preview --build-number=8 --target-platform android-arm64 --split-per-abi --tree-shake-icons --obfuscate --split-debug-info=build/symbols
 ```
 
 The output is `build/app/outputs/flutter-apk/app-arm64-v8a-preview-release.apk`.

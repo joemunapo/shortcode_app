@@ -7,7 +7,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../domain/ledger_entry.dart';
 import 'entry_widgets.dart';
 
-/// Lets a person say which dial an unmatched SMS belongs to.
+/// Lets a person say which record an unmatched SMS belongs to.
 Future<void> showReviewMatchSheet(
   BuildContext context,
   LedgerEntry unmatched,
@@ -19,7 +19,9 @@ Future<void> showReviewMatchSheet(
   LedgerEntry? chosen;
   final match = await showAppSheet<LedgerEntry>(
     context,
-    title: 'Which dial was it?',
+    title: unmatched.kind == EntryKind.cashOut
+        ? 'Which Cash Out?'
+        : 'Which dial was it?',
     subtitle: [
       '${formatMoney(unmatched.amountMinor!, unmatched.currency)} '
           '${unmatched.kind.label}',
@@ -63,6 +65,6 @@ Future<void> showReviewMatchSheet(
   if (match == null) return;
   final wasOpen = navigator.canPop();
   await ledger.matchUnmatched(unmatched.id, match.id);
-  // The unmatched record is now part of the dial it belongs to.
+  // The unmatched record is now part of the chosen record.
   if (wasOpen && navigator.mounted) navigator.pop();
 }

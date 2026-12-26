@@ -8,6 +8,7 @@ import 'ledger_entry.dart';
 class PaymentProof {
   const PaymentProof._({
     required this.operation,
+    required this.isCashOut,
     required this.currency,
     required this.amountMinor,
     required this.name,
@@ -22,6 +23,7 @@ class PaymentProof {
     if (!entry.canShareProof) return null;
     return PaymentProof._(
       operation: entry.kind.label,
+      isCashOut: entry.kind == EntryKind.cashOut,
       currency: entry.currency,
       amountMinor: entry.amountMinor!,
       name: entry.name,
@@ -33,6 +35,7 @@ class PaymentProof {
   }
 
   final String operation;
+  final bool isCashOut;
   final Currency currency;
   final int amountMinor;
   final String? name;
@@ -48,7 +51,7 @@ class PaymentProof {
     DocHeading('Payment record', operation),
     DocAmount(currency.code, formatMinor(amountMinor)),
     const DocRule(),
-    if (name != null) DocRow('Recipient', name!),
+    if (name != null) DocRow(isCashOut ? 'From' : 'Recipient', name!),
     if (receivedTime)
       DocRow('SMS received', '${formatDate(at)}, ${formatClock(at)} CAT')
     else if (isImportTime)

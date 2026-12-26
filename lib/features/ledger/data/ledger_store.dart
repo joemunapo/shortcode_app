@@ -293,7 +293,7 @@ class LedgerStore extends ChangeNotifier {
       matchSms(_parser.parse(text), _entries.values, at: at, nameFor: nameFor);
 
   /// Saves what [preview] found. [matchId] picks the record it confirms, and
-  /// null keeps it unmatched. Duplicates and rejected text save nothing.
+  /// null creates a separate entry. Duplicates and rejected text save nothing.
   Future<LedgerEntry?> importSms(
     ImportPreview preview, {
     required EntrySource source,
@@ -306,7 +306,12 @@ class LedgerStore extends ChangeNotifier {
     if (sms.reference != null && preview.outcome != ImportOutcome.duplicate) {
       final fresh = matchSms(sms, _entries.values, at: at);
       if (fresh.outcome == ImportOutcome.duplicate) return fresh.existing;
-      if (fresh.outcome == ImportOutcome.conflict) {
+      // Only an exact reference and amount can identify a Cash Out without
+      // a choice. The cashier may have recorded it after the SMS arrived.
+      if (sms.kind == EntryKind.cashOut &&
+          fresh.outcome == ImportOutcome.matched) {
+        matchId = fresh.candidates.single.id;
+      } else if (fresh.outcome == ImportOutcome.conflict) {
         preview = fresh;
         matchId = null;
       } else if (matchId != null &&
@@ -331,6 +336,13 @@ class LedgerStore extends ChangeNotifier {
       final status = switch (preview.outcome) {
         ImportOutcome.conflict ||
         ImportOutcome.incomplete => EntryStatus.needsReview,
+        // A customer initiates Cash Out. No outgoing dial is expected.
+        // An unlinked manual entry may already count, so wait for review.
+        ImportOutcome.ambiguous
+            when sms.kind == EntryKind.cashOut &&
+                source == EntrySource.smsInbox =>
+          EntryStatus.unmatched,
+        _ when sms.kind == EntryKind.cashOut => EntryStatus.confirmed,
         // Money arriving, or a commission balance, was never dialled here.
         _
             when sms.kind == EntryKind.floatFunding ||
@@ -352,7 +364,7 @@ class LedgerStore extends ChangeNotifier {
         wallet: sms.kind.usualWallet,
         reference: sms.reference,
         name: sms.name,
-        number: sms.agentCode,
+        number: sms.number,
         commissionMinor: sms.commissionMinor,
         walletBalanceMinor: sms.walletBalanceMinor,
         commissionBalanceMinor: sms.commissionBalanceMinor,
@@ -378,7 +390,7 @@ class LedgerStore extends ChangeNotifier {
     status: EntryStatus.confirmed,
     reference: sms.reference,
     name: sms.name,
-    number: sms.agentCode,
+    number: sms.number,
     commissionMinor: sms.commissionMinor,
     walletBalanceMinor: sms.walletBalanceMinor,
     smsSource: source,
@@ -399,7 +411,10 @@ class LedgerStore extends ChangeNotifier {
 
   Future<void> matchUnmatched(String unmatchedId, String recordId) async {
     final sms = _entries[unmatchedId], record = _entries[recordId];
-    if (sms == null || record == null || sms.status != EntryStatus.unmatched) {
+    if (sms == null ||
+        record == null ||
+        sms.status != EntryStatus.unmatched ||
+        !candidatesFor(sms).any((e) => e.id == recordId)) {
       return;
     }
     await _commit(
@@ -408,6 +423,7 @@ class LedgerStore extends ChangeNotifier {
           status: EntryStatus.confirmed,
           reference: sms.reference,
           name: sms.name,
+          number: sms.number,
           commissionMinor: sms.commissionMinor,
           walletBalanceMinor: sms.walletBalanceMinor,
           smsSource: sms.smsSource,
