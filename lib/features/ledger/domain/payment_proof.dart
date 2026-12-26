@@ -13,6 +13,8 @@ class PaymentProof {
     required this.name,
     required this.at,
     required this.isImportTime,
+    required this.automatic,
+    required this.receivedTime,
     required this.reference,
   });
 
@@ -27,6 +29,8 @@ class PaymentProof {
       name: name == null || showFullName ? name : maskName(name),
       at: entry.occurredAt,
       isImportTime: entry.timeSource == TimeSource.imported,
+      automatic: entry.smsSource == EntrySource.smsInbox,
+      receivedTime: entry.timeSource == TimeSource.received,
       reference: entry.reference!,
     );
   }
@@ -40,6 +44,8 @@ class PaymentProof {
   /// EcoCash messages carry no time. When the dial is not known either, the
   /// image says when the message was imported and claims no payment time.
   final bool isImportTime;
+  final bool automatic;
+  final bool receivedTime;
   final String reference;
 
   /// `S•••• C••••`. The dots do not give away how long the name is.
@@ -54,7 +60,9 @@ class PaymentProof {
     DocAmount(currency.code, formatMinor(amountMinor)),
     const DocRule(),
     if (name != null) DocRow('Recipient', name!),
-    if (isImportTime)
+    if (receivedTime)
+      DocRow('SMS received', '${formatDate(at)}, ${formatClock(at)} CAT')
+    else if (isImportTime)
       DocRow('Imported', '${formatDate(at)}, ${formatClock(at)} CAT')
     else ...[
       DocRow('Date', formatDate(at)),
@@ -62,7 +70,10 @@ class PaymentProof {
     ],
     DocRow('Reference', reference),
     const DocRule(),
-    const DocText('Manually imported; not independently verified.'),
+    if (automatic)
+      const DocText('Imported from SMS. Not independently verified.')
+    else
+      const DocText('Manually imported; not independently verified.'),
     const DocBrand(),
   ]);
 }

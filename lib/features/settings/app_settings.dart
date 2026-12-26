@@ -20,10 +20,6 @@ class AppSettings extends ChangeNotifier {
   static const highestCashInMax = 99999;
   static const keepOptions = [3, 6, 12, 24];
 
-  /// Reading SMS automatically needs Google Play's approval for READ_SMS and
-  /// RECEIVE_SMS. Until that is granted no build may request them.
-  static const automaticSmsApproved = false;
-
   Future<void>? _loading;
   bool _isLoaded = false;
   int _cashInMaxUsd = ShortcodeBuilder.defaultCashInMaxUsd;

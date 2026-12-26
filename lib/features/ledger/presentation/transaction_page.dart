@@ -140,7 +140,11 @@ class TransactionDetails extends StatelessWidget {
         (
           'Date',
           '${formatDate(entry.occurredAt)}, ${formatClock(entry.occurredAt)}',
-          entry.timeSource == TimeSource.imported ? 'When imported' : null,
+          switch (entry.timeSource) {
+            TimeSource.imported => 'When imported',
+            TimeSource.received => 'When the SMS arrived',
+            _ => null,
+          },
         ),
       if (entry.reference != null) ('Reference', entry.reference!, null),
       if (entry.displayNumber != null && !isWaiting)
@@ -271,6 +275,11 @@ class TransactionDetails extends StatelessWidget {
       case EntryStatus.unmatched:
         final candidates = ledger.candidatesFor(entry);
         return [
+          Text(
+            candidates.isEmpty
+                ? 'No matching dial here. Check the payment before adding it to totals.'
+                : 'Choose the matching dial. This SMS is outside your totals.',
+          ),
           if (candidates.isNotEmpty)
             ElevatedButton.icon(
               onPressed: () => showReviewMatchSheet(context, entry),

@@ -20,7 +20,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.net.URLEncoder
 import java.util.concurrent.Executors
 
-class MainActivity : FlutterActivity() {
+open class MainActivity : FlutterActivity() {
     private val channelName = "shortcode.fintraqr.com/phone"
     private val storeChannelName = "shortcode.fintraqr.com/store"
     private val pickContactRequestCode = 1530

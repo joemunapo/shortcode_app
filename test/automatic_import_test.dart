@@ -1,0 +1,206 @@
+import 'package:shortcode/features/ledger/data/ledger_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shortcode/core/platform/sms_inbox.dart';
+import 'package:shortcode/features/ledger/data/automatic_import.dart';
+import 'package:shortcode/features/ledger/domain/ledger_entry.dart';
+import 'package:shortcode/features/ledger/domain/payment_proof.dart';
+import 'support/harness.dart';
+
+class FakeInbox extends SmsInbox {
+  bool allowed = true;
+  int reads = 0;
+  final messages = <InboxMessage>[];
+  @override
+  Future<bool> permission({bool ask = false}) async => allowed;
+  @override
+  Future<List<InboxMessage>> read(int since, int after) async {
+    reads++;
+    return messages.where((m) => m.id > after && m.date >= since).toList();
+  }
+
+  @override
+  Future<void> listen(void Function()? callback) async {}
+}
+
+void main() {
+  late TestApp app;
+  late FakeInbox phone;
+  late AutomaticImport sync;
+  final body = cashInSms('25.00', 'CI-DEMO-1', '376.26');
+  void receive(String text, {String sender = '+263164USD', DateTime? time}) {
+    phone.messages.add(
+      InboxMessage(
+        phone.messages.length + 1,
+        (time ?? app.clock.now).millisecondsSinceEpoch,
+        sender,
+        text,
+      ),
+    );
+  }
+
+  setUp(() async {
+    app = TestApp();
+    phone = FakeInbox();
+    await app.ledger.load();
+    sync = AutomaticImport(app.ledger, phone);
+  });
+
+  test('no access without consent or after Android denial', () async {
+    receive(body);
+    await sync.refresh();
+    phone.allowed = false;
+    await sync.enable();
+    expect(phone.reads, 0);
+    expect(sync.enabled, isFalse);
+  });
+
+  test('new only, correct sender and known formats, no raw text', () async {
+    receive(body, time: at(10, 0));
+    await sync.enable();
+    receive(body, sender: 'EcoCash');
+    receive(body, sender: '+263164USD1');
+    receive('Your PIN is 1234');
+    receive('Unknown offer');
+    await sync.refresh();
+    expect(app.ledger.entries, isEmpty);
+    receive(body, sender: '+263164USD');
+    await sync.refresh();
+    expect(app.ledger.entries.single.status, EntryStatus.unmatched);
+    expect(app.ledger.entries.single.counts, isFalse);
+    expect(app.store.documents.values.join(), isNot(contains(body)));
+    receive(body);
+    await sync.refresh();
+    expect(app.ledger.entries, hasLength(1));
+    expect(app.ledger.entries.single.occurredAt, app.clock.now);
+  });
+
+  test(
+    'one matching dial imports once and proof gives the right source',
+    () async {
+      await sync.enable();
+      await app.dial(sampleNumber, 25, at(18, 1));
+      receive(body, time: at(18, 2));
+      await Future.wait([sync.refresh(), sync.refresh()]);
+      final entry = app.ledger.entries.single;
+      expect(entry.status, EntryStatus.confirmed);
+      expect(entry.smsSource, EntrySource.smsInbox);
+      expect(PaymentProof.of(entry)!.automatic, isTrue);
+      expect(entry.occurredAt, at(18, 1));
+    },
+  );
+
+  test('ambiguous messages leave both calls alone', () async {
+    await sync.enable();
+    await app.dial(sampleNumber, 25, at(18, 2));
+    await app.dial(sampleNumber, 25, at(18, 3));
+    receive(body, time: at(18, 4));
+    await sync.refresh();
+    expect(app.ledger.entries.where((e) => e.counts), isEmpty);
+    expect(app.ledger.entries, hasLength(3));
+  });
+
+  test(
+    'switching off prevents further reads and deletes stay deleted',
+    () async {
+      await sync.enable();
+      receive(body);
+      await sync.refresh();
+      await app.ledger.remove(app.ledger.entries.single.id);
+      await sync.refresh();
+      expect(app.ledger.entries, isEmpty);
+      await sync.disable();
+      final reads = phone.reads;
+      receive(body);
+      await sync.refresh();
+      expect(phone.reads, reads);
+      expect(sync.enabled, isFalse);
+    },
+  );
+
+  test(
+    'picks up arrivals after a restart and leaves previous SMS alone',
+    () async {
+      receive(body, time: at(17, 59));
+      await sync.enable();
+      await app.dial(sampleNumber, 25, at(18, 1));
+      sync.dispose();
+      receive(body, time: at(18, 2));
+      final reopened = LedgerStore(app.store, clock: app.clock.call);
+      await reopened.load();
+      expect(reopened.entries.single.status, EntryStatus.awaiting);
+      final next = AutomaticImport(reopened, phone);
+      await next.refresh();
+      expect(reopened.entries.single.status, EntryStatus.confirmed);
+      expect(reopened.entries.single.reference, 'CI-DEMO-1');
+      await next.disable();
+      final third = LedgerStore(app.store);
+      await third.load();
+      expect(third.inboxCursor, isNull);
+      expect(third.entries.single.smsSource, EntrySource.smsInbox);
+    },
+  );
+
+  test('revoked permission disables reads and resets consent', () async {
+    await sync.enable();
+    phone.allowed = false;
+    final count = phone.reads;
+    await sync.refresh();
+    expect(sync.enabled, isFalse);
+    expect(sync.denied, isTrue);
+    expect(phone.reads, count);
+    phone.allowed = true;
+    await sync.refresh();
+    expect(phone.reads, count);
+  });
+
+  test('an open manual preview cannot duplicate an automatic import', () async {
+    await sync.enable();
+    final preview = app.ledger.previewSms(body, at: app.clock.now);
+    receive(body);
+    await sync.refresh();
+    await app.ledger.importSms(
+      preview,
+      source: EntrySource.smsPasted,
+      at: app.clock.now,
+      timeSource: TimeSource.imported,
+    );
+    expect(app.ledger.entries, hasLength(1));
+    expect(app.ledger.entries.single.smsSource, EntrySource.smsInbox);
+  });
+
+  test('conflicting transaction reference stays out of totals', () async {
+    await sync.enable();
+    await app.dial(sampleNumber, 25, at(18, 1));
+    receive(body, time: at(18, 3));
+    receive(cashInSms('27.00', 'CI-DEMO-1', '370.00'), time: at(18, 4));
+    await sync.refresh();
+    expect(app.ledger.entries.where((e) => e.counts), hasLength(1));
+    expect(
+      app.ledger.entries.where((e) => e.status == EntryStatus.needsReview),
+      hasLength(1),
+    );
+  });
+
+  test('disabled time is not backfilled after turning back on', () async {
+    await sync.enable();
+    await sync.disable();
+    receive(body, time: at(18, 5));
+    app.clock.now = at(18, 10);
+    await sync.enable();
+    expect(app.ledger.entries, isEmpty);
+    receive(body, time: at(18, 11));
+    await sync.refresh();
+    expect(app.ledger.entries, hasLength(1));
+  });
+
+  test(
+    'message before a later dial can never confirm it automatically',
+    () async {
+      await sync.enable();
+      await app.dial(sampleNumber, 25, at(18, 1));
+      receive(body, time: at(18, 0));
+      await sync.refresh();
+      expect(app.ledger.entries.where((e) => e.counts), isEmpty);
+    },
+  );
+}

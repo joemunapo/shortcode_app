@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/platform/native_phone_service.dart';
+import '../../core/platform/sms_inbox.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../ledger/presentation/import_page.dart';
@@ -57,6 +58,40 @@ class _SettingsPageState extends State<SettingsPage>
       await action();
     } on Exception {
       if (mounted) showMessage(context, failure);
+    }
+  }
+
+  bool _changingImport = false;
+
+  Future<void> _setAutomatic(bool on) async {
+    final services = _services;
+    final sync = services.automatic!;
+    if (_changingImport) return;
+    _changingImport = true;
+    try {
+      if (!await services.lock.unlock() || !mounted) return;
+      if (on) {
+        final agreed = await confirmAction(
+          context,
+          title: 'Import new EcoCash messages?',
+          message:
+              'Android grants access to your SMS inbox. '
+              'Shortcode Preview checks only new SMS from ${SmsInbox.sender} '
+              'while open and when you return. It saves recognised transaction '
+              'details encrypted on this phone. Message text is discarded. '
+              'You can turn this off at any time.',
+          action: 'Continue',
+        );
+        if (!agreed || !mounted || services.lock.isLocked) return;
+        await sync.enable();
+      } else {
+        await sync.disable();
+      }
+      if (sync.denied && mounted) {
+        showMessage(context, 'SMS permission is off.');
+      }
+    } finally {
+      _changingImport = false;
     }
   }
 
@@ -148,10 +183,19 @@ class _SettingsPageState extends State<SettingsPage>
     final agreed = await confirmAction(
       context,
       title: 'Delete all activity?',
-      message: 'Balances, shifts and reports go too. This can’t be undone.',
+      message: services.automatic?.enabled == true
+          ? 'Automatic import stops. Balances, shifts and reports go too. This can’t be undone.'
+          : 'Balances, shifts and reports go too. This can’t be undone.',
       action: 'Delete',
     );
     if (!agreed || services.lock.isLocked) return;
+    if (services.automatic?.enabled ?? false) {
+      await services.automatic!.disable();
+      if (services.automatic!.enabled) {
+        if (mounted) showMessage(context, 'Turn off automatic import first.');
+        return;
+      }
+    }
     await services.ledger.deleteAll();
     if (mounted) {
       showMessage(
@@ -193,12 +237,28 @@ class _SettingsPageState extends State<SettingsPage>
                   title: 'Import SMS',
                   onTap: () => openImport(context),
                 ),
-                const _Row(
-                  icon: Icons.lock_outline_rounded,
-                  title: 'Automatic import',
-                  detail: 'Not available yet',
-                  value: 'Off',
-                ),
+                if (services.automatic case final sync?) ...[
+                  _Row(
+                    icon: Icons.mark_email_read_outlined,
+                    title: 'Automatic import',
+                    detail: sync.failed
+                        ? 'Couldn’t check SMS. Open Shortcode again.'
+                        : 'New SMS from ${SmsInbox.sender} only',
+                    isOn: sync.enabled,
+                    onSwitch: _setAutomatic,
+                  ),
+                  if (sync.denied)
+                    _Row(
+                      icon: Icons.settings_outlined,
+                      title: 'SMS permission is off',
+                      detail:
+                          'Check Android permissions, then turn on automatic import.',
+                      onTap: () => _try(
+                        services.phone.openAppSettings,
+                        'Couldn’t open Settings.',
+                      ),
+                    ),
+                ],
               ]),
               _Group('Dialling', [
                 _Row(
@@ -277,6 +337,9 @@ class _SettingsPageState extends State<SettingsPage>
                 _Row(
                   icon: Icons.privacy_tip_outlined,
                   title: 'Privacy policy',
+                  detail: services.automatic == null
+                      ? null
+                      : 'For the Play Store app',
                   onTap: () => _try(
                     () => services.phone.openUrl(
                       'https://joemunapo.github.io/shortcode_app/privacy-policy/',
@@ -351,7 +414,6 @@ class _Row extends StatelessWidget {
     required this.icon,
     required this.title,
     this.detail,
-    this.value,
     this.onTap,
     this.isOn,
     this.onSwitch,
@@ -360,7 +422,6 @@ class _Row extends StatelessWidget {
   final IconData icon;
   final String title;
   final String? detail;
-  final String? value;
   final VoidCallback? onTap;
   final bool? isOn;
   final ValueChanged<bool>? onSwitch;
@@ -393,15 +454,6 @@ class _Row extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          if (value != null)
-            Text(
-              value!,
-              style: TextStyle(
-                color: p.muted,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
           if (isOn != null)
             Switch(value: isOn!, onChanged: onSwitch)
           else if (onTap != null)

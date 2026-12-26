@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../features/ledger/data/automatic_import.dart';
 import '../features/ledger/data/ledger_store.dart';
+import 'platform/sms_inbox.dart';
 import '../features/settings/app_settings.dart';
 import '../features/shortcode/domain/shortcode_method.dart';
 import 'platform/native_phone_service.dart';
@@ -88,15 +90,23 @@ class AppServices {
     required this.settings,
     required this.ledger,
     required this.phone,
-  }) : lock = PrivacyLock(settings, phone, ledger.now);
+    SmsInbox? inbox,
+  }) : automatic = inbox == null ? null : AutomaticImport(ledger, inbox),
+       lock = PrivacyLock(settings, phone, ledger.now);
 
   final AppSettings settings;
   final LedgerStore ledger;
   final NativePhoneService phone;
   final PrivacyLock lock;
+  final AutomaticImport? automatic;
   final repeatRequest = ValueNotifier<RepeatRequest?>(null);
 
-  late final Listenable all = Listenable.merge([settings, ledger, lock]);
+  late final Listenable all = Listenable.merge([
+    settings,
+    ledger,
+    lock,
+    automatic,
+  ]);
 }
 
 /// Gives widgets the services and rebuilds them when settings, records or the

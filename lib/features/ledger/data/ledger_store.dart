@@ -23,6 +23,26 @@ class LedgerStore extends ChangeNotifier {
   final DateTime Function() _clock;
   static const _parser = EcoCashSmsParser();
   static const _shiftsDocument = 'shifts';
+  static const _inboxDocument = 'sms-inbox';
+  ({int since, int after})? _inboxCursor;
+
+  /// Opt-in time and last processed Android row, encrypted and never backed up.
+  ({int since, int after})? get inboxCursor => _inboxCursor;
+
+  Future<void> setInboxCursor(({int since, int after})? value) async {
+    await load();
+    if (!_canSave) throw const FormatException();
+    final write = _writes.then(
+      (_) => _store.write(
+        _inboxDocument,
+        value == null ? null : jsonEncode([value.since, value.after]),
+      ),
+    );
+    _writes = write.catchError((Object _) {});
+    await write;
+    _inboxCursor = value;
+  }
+
   static const _entriesPrefix = 'entries-';
 
   final Map<String, LedgerEntry> _entries = {};
@@ -96,7 +116,13 @@ class LedgerStore extends ChangeNotifier {
   }
 
   void _readDocument(String name, String value) {
-    if (name.startsWith(_entriesPrefix)) {
+    if (name == _inboxDocument) {
+      final cursor = (jsonDecode(value) as List).cast<int>();
+      if (cursor.length != 2 || cursor.first <= 0 || cursor.last < 0) {
+        throw const FormatException();
+      }
+      _inboxCursor = (since: cursor.first, after: cursor.last);
+    } else if (name.startsWith(_entriesPrefix)) {
       final entries = [
         for (final json in jsonDecode(value) as List<dynamic>)
           LedgerEntry.fromJson(json as Map<String, dynamic>),
@@ -275,8 +301,20 @@ class LedgerStore extends ChangeNotifier {
     required TimeSource timeSource,
     String? matchId,
   }) async {
-    await load();
+    if (!_isLoaded) await load();
     final sms = preview.sms;
+    if (sms.reference != null && preview.outcome != ImportOutcome.duplicate) {
+      final fresh = matchSms(sms, _entries.values, at: at);
+      if (fresh.outcome == ImportOutcome.duplicate) return fresh.existing;
+      if (fresh.outcome == ImportOutcome.conflict) {
+        preview = fresh;
+        matchId = null;
+      } else if (matchId != null &&
+          !fresh.candidates.any((e) => e.id == matchId) &&
+          _entries[matchId]?.hasSms == true) {
+        matchId = null;
+      }
+    }
     switch (preview.outcome) {
       case ImportOutcome.duplicate:
         return preview.existing;
@@ -628,6 +666,7 @@ class LedgerStore extends ChangeNotifier {
   Future<void> deleteAll() async {
     await load();
     _entries.clear();
+    _inboxCursor = null;
     _shifts = [];
     _loadFailed = false;
     _changed();

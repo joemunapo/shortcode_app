@@ -7,6 +7,7 @@ import 'app_shell.dart';
 import 'core/app_scope.dart';
 import 'core/platform/native_phone_service.dart';
 import 'core/platform/secure_store.dart';
+import 'core/platform/sms_inbox.dart';
 import 'core/theme/app_theme.dart';
 import 'features/ledger/data/ledger_store.dart';
 import 'features/ledger/presentation/import_page.dart';
@@ -37,6 +38,7 @@ class _ShortcodeAppState extends State<ShortcodeApp>
         settings: AppSettings(),
         ledger: LedgerStore(const NativeSecureStore()),
         phone: const NativePhoneService(),
+        inbox: appFlavor == 'preview' ? const SmsInbox() : null,
       );
 
   @override
@@ -52,12 +54,14 @@ class _ShortcodeAppState extends State<ShortcodeApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _services.phone.onSharedText(null);
+    _services.automatic?.dispose();
     super.dispose();
   }
 
   Future<void> _load() async {
     await _services.settings.load();
     await _services.ledger.purgeOlderThan(_services.settings.keepMonths);
+    if (mounted) await _services.automatic?.refresh();
   }
 
   /// Text shared from an SMS app only fills in the import page.
@@ -75,6 +79,7 @@ class _ShortcodeAppState extends State<ShortcodeApp>
       final lock = _services.lock;
       final wasLocked = lock.isLocked;
       lock.appReturned();
+      unawaited(_services.automatic?.refresh());
       if (!wasLocked && lock.isLocked) {
         // Menus and sheets sit above the page that hides locked records.
         _navigator.currentState?.popUntil((route) => route is! PopupRoute);
