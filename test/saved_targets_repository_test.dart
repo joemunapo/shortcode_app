@@ -64,20 +64,28 @@ void main() {
   });
 
   test('named entries are ordered before recents', () async {
-    await repo.recordUse(TargetType.phone, '0713555210');
-    await repo.saveNamed(TargetType.phone, '0772123456', name: 'Tino');
+    await repo.recordUse(TargetType.phone, '0710000000');
+    await repo.saveNamed(
+      TargetType.phone,
+      '0772123456',
+      name: 'Sample Customer',
+    );
     await repo.recordUse(TargetType.phone, '0779000000');
 
     final targets = await repo.load(TargetType.phone);
     expect(targets.map((t) => t.value).toList(), [
       '0772123456',
       '0779000000',
-      '0713555210',
+      '0710000000',
     ]);
   });
 
   test('remove deletes an entry', () async {
-    await repo.saveNamed(TargetType.phone, '0772123456', name: 'Tino');
+    await repo.saveNamed(
+      TargetType.phone,
+      '0772123456',
+      name: 'Sample Customer',
+    );
     final targets = await repo.remove(TargetType.phone, '0772123456');
     expect(targets, isEmpty);
   });

@@ -1,4 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Dials the USSD code when the agent taps Dial EcoCash. -->
+    <uses-permission android:name="android.permission.CALL_PHONE"/>
+    <!-- Lists the SIMs so the agent can pick the EcoCash line. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
+    <!-- Everything except dialling works on tablets without a SIM. -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false"/>
+
+    <!-- READ_SMS and RECEIVE_SMS are left out on purpose. Automatic import
+         needs Google Play approval first. See docs/release-readiness.md. -->
     <application
         android:label="Shortcode"
         android:name="${applicationName}"
@@ -6,7 +17,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -24,7 +35,22 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- One message, shared on purpose from the SMS app. -->
+            <intent-filter android:label="Import SMS">
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
         </activity>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths"/>
+        </provider>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

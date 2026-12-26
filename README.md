@@ -1,19 +1,32 @@
 # Shortcode
 
-Shortcode is a small Android utility for building, previewing, and dialing
-EcoCash agent USSD shortcodes.
+Shortcode is an Android app for EcoCash agents. It dials USSD codes and keeps
+a daily record on the phone.
 
 Package name: `shortcode.fintraqr.com`
 
 ## Features
 
-- Agent to Agent
-- Cash In
-- Buy Airtime
-- Cash Deposit
-- Zimbabwe phone number normalization
-- Contact picker and paste shortcuts
-- Native Android share links for Joe Munapo's work
+- Agent to Agent, Cash In, Buy Airtime and Cash Deposit, dialled in one tap
+- Smart Paste for numbers, agent codes and amounts
+- A Cash In limit, USD 500 to start
+- Saved and recent recipients
+- EcoCash SMS import by paste or from the Android share list
+- Last SMS balance, history and activity, kept on the phone
+- Shifts, Cash Out records and an end-of-day report
+- Proof of payment images without private details
+
+Dialling is not payment. Only an imported SMS confirms one.
+
+## Tests
+
+```sh
+flutter test
+flutter test tool/screenshots
+```
+
+The second command writes screenshots to `build/evidence`. See
+[docs/release-readiness.md](docs/release-readiness.md) for the last review.
 
 ## Release Builds
 

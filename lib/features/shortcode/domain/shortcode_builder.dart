@@ -18,18 +18,23 @@ class ShortcodeBuildResult {
 class ShortcodeBuilder {
   const ShortcodeBuilder();
 
+  /// Local safety limit for one Cash In, in whole US dollars. The agent can
+  /// change it in Settings. It never overrides EcoCash's own limits.
+  static const defaultCashInMaxUsd = 500;
+
   ShortcodeBuildResult build({
     required ShortcodeMethod method,
     required String rawTarget,
     required String rawAmount,
     String rawSender = '',
+    int cashInMaxUsd = defaultCashInMaxUsd,
   }) {
     var sender = '';
     if (method.needsSenderNumber) {
       sender = _normalizeZimNumber(rawSender);
       if (!_isValidZimMsisdn(sender)) {
         return ShortcodeBuildResult.invalid(
-          'Enter a valid sender number, for example 0772123456.',
+          'Enter a sender number like 0772123456.',
           method.baseCode,
         );
       }
@@ -42,13 +47,13 @@ class ShortcodeBuilder {
     if (method.needsAgentCode) {
       if (!_isValidAgentCode(target)) {
         return ShortcodeBuildResult.invalid(
-          'Enter a valid agent code with 4 to 6 digits.',
+          'Enter an agent code with 4 to 6 digits.',
           method.baseCode,
         );
       }
     } else if (!_isValidZimMsisdn(target)) {
       return ShortcodeBuildResult.invalid(
-        'Enter a valid Zimbabwe number, for example 0772123456.',
+        'Enter a number like 0772123456.',
         method.baseCode,
       );
     }
@@ -56,17 +61,35 @@ class ShortcodeBuilder {
     final amount = _sanitizeIntegerAmount(rawAmount);
     if (amount == null) {
       return ShortcodeBuildResult.invalid(
-        'Enter a whole USD amount with no cents.',
+        'Enter whole dollars, no cents.',
         method.baseCode,
       );
     }
 
-    String stripped(String number) =>
-        method.stripLeadingZero ? number.replaceFirst(RegExp('^0'), '') : number;
+    if (exceedsCashInMax(method, int.parse(amount), cashInMaxUsd)) {
+      return ShortcodeBuildResult.invalid(
+        'Enter USD $cashInMaxUsd or less.',
+        method.baseCode,
+      );
+    }
+
+    String stripped(String number) => method.stripLeadingZero
+        ? number.replaceFirst(RegExp('^0'), '')
+        : number;
 
     return ShortcodeBuildResult.valid(
       method.build(stripped(target), amount, sender: stripped(sender)),
     );
+  }
+
+  /// Only Cash In has a local limit. No other method inherits it.
+  bool exceedsCashInMax(ShortcodeMethod method, int amountUsd, int maxUsd) =>
+      method == ShortcodeMethod.cashIn && amountUsd > maxUsd;
+
+  /// Returns the whole-dollar amount when valid, or null. Never rounds.
+  int? validAmount(String input) {
+    final amount = _sanitizeIntegerAmount(input);
+    return amount == null ? null : int.parse(amount);
   }
 
   String normalizePhoneCandidate(String input) => _normalizeZimNumber(input);

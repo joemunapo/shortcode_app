@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/shortcode_method.dart';
 
+/// The four transaction types, always in the same order and the same place.
 class ActionSelector extends StatelessWidget {
   const ActionSelector({
     required this.selected,
@@ -15,26 +16,28 @@ class ActionSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: ShortcodeMethod.values.length,
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 280,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        mainAxisExtent: 118,
-      ),
-      itemBuilder: (context, index) {
-        final method = ShortcodeMethod.values[index];
-        final active = method == selected;
-
-        return _ActionTile(
-          method: method,
-          active: active,
-          onTap: () => onChanged(method),
-        );
-      },
+    const methods = ShortcodeMethod.values;
+    return Column(
+      spacing: 10,
+      children: [
+        for (var i = 0; i < methods.length; i += 2)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                for (final method in methods.skip(i).take(2))
+                  Expanded(
+                    child: _ActionTile(
+                      method: method,
+                      active: method == selected,
+                      onTap: () => onChanged(method),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -52,63 +55,82 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = active ? AppColors.ink : Colors.white;
-    final fg = active ? Colors.white : AppColors.ink;
-    final muted = active ? const Color(0xFFC9D6D1) : AppColors.mutedInk;
+    final p = context.palette;
+    final foreground = active ? Colors.white : p.ink;
+    final muted = active ? const Color(0xFFC9D6D1) : p.muted;
+    final radius = BorderRadius.circular(12);
 
-    return Material(
-      color: bg,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: active ? AppColors.ink : const Color(0xFFE1E9E5),
-            ),
+    return Semantics(
+      selected: active,
+      button: true,
+      child: Material(
+        color: active ? p.card : p.panel,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            // The dark fills are close, and the wrong type dials a wrong code.
+            color: !active
+                ? p.line
+                : Theme.of(context).brightness == Brightness.dark
+                ? AppPalette.lime
+                : p.cardLine,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 96),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(
-                    method.icon,
-                    color: active ? AppColors.lime : AppColors.emerald,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Icon(
+                        method.icon,
+                        size: 22,
+                        color: active ? AppPalette.lime : p.accent,
+                      ),
+                      ExcludeSemantics(
+                        child: Text(
+                          method.menuCode,
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const Spacer(),
-                  Text(
-                    method.menuCode,
-                    style: TextStyle(
-                      color: muted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                    ),
+                  const SizedBox(height: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        method.title,
+                        style: TextStyle(
+                          color: foreground,
+                          fontSize: 15,
+                          height: 1.25,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      Text(
+                        method.subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: muted, fontSize: 12),
+                      ),
+                    ],
                   ),
                 ],
               ),
-              const Spacer(),
-              Text(
-                method.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                method.subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: muted, fontSize: 12),
-              ),
-            ],
+            ),
           ),
         ),
       ),

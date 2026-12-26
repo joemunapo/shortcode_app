@@ -9,15 +9,15 @@ class SavedTargetChips extends StatelessWidget {
     required this.entries,
     required this.onSelected,
     required this.onLongPress,
+    this.selectedValue,
     super.key,
   });
-
-  static const _namedTint = Color(0xFFDDF2EE);
 
   final TargetType type;
   final List<SavedTarget> entries;
   final ValueChanged<SavedTarget> onSelected;
   final ValueChanged<SavedTarget> onLongPress;
+  final String? selectedValue;
 
   @override
   Widget build(BuildContext context) {
@@ -26,11 +26,11 @@ class SavedTargetChips extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Saved & recent — tap to fill, hold to edit',
+        Text(
+          'Saved & recent · hold to edit',
           style: TextStyle(
-            color: AppColors.mutedInk,
-            fontSize: 11,
+            color: context.palette.muted,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -38,46 +38,52 @@ class SavedTargetChips extends StatelessWidget {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: [for (final entry in entries) _chip(entry)],
+          children: [for (final entry in entries) _chip(context, entry)],
         ),
       ],
     );
   }
 
-  Widget _chip(SavedTarget entry) {
+  Widget _chip(BuildContext context, SavedTarget entry) {
+    final p = context.palette;
+    final selected = entry.value == selectedValue;
     final label = entry.isNamed
         ? (entry.nickname ?? entry.name)
         : formatTargetValue(type, entry.value);
 
-    return Material(
-      color: entry.isNamed ? _namedTint : AppColors.surfaceTint,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        onTap: () => onSelected(entry),
-        onLongPress: () => onLongPress(entry),
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (entry.isNamed) ...[
-                const Icon(
-                  Icons.star_rounded,
-                  size: 14,
-                  color: AppColors.emerald,
+    return Semantics(
+      selected: selected,
+      child: Material(
+        color: selected ? p.accentSoft : p.panel,
+        shape: StadiumBorder(
+          side: BorderSide(color: selected ? p.accent : p.line),
+        ),
+        child: InkWell(
+          onTap: () => onSelected(entry),
+          onLongPress: () => onLongPress(entry),
+          customBorder: const StadiumBorder(),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (entry.isNamed) ...[
+                  Icon(Icons.star_rounded, size: 16, color: p.accent),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: selected ? p.accent : p.ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 4),
               ],
-              Text(
-                label,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
