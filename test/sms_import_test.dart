@@ -48,6 +48,18 @@ void main() {
       expect(sms.commissionBalanceMinor, 1240);
     });
 
+    test('an oversized amount cannot break the import preview', () {
+      const amount = '12345678901234567890.00';
+      for (final message in [
+        'USD $amount Cash In sent to Demo',
+        cashInSms(amount, 'CI-DEMO-1', '50.00'),
+        transferSms('25.00', 'MP-DEMO-1', amount),
+        'Commission Balance USD $amount and Txn ID CB-DEMO-1',
+      ]) {
+        expect(preview(message).sms.isRecognised, isFalse);
+      }
+    });
+
     test('two currencies in one message are not a confirmation', () {
       final text = cashInSms(
         '25.00',

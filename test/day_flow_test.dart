@@ -6,6 +6,20 @@ import 'package:shortcode/features/ledger/domain/ledger_entry.dart';
 import 'support/harness.dart';
 
 void main() {
+  testWidgets('opening a shift shows a hidden balance only on request', (
+    tester,
+  ) async {
+    final app = TestApp(prefs: {'hide_balance': true});
+    await app.ledger.load();
+    await app.import(transferSms('20.00', 'MP-DEMO-1', '320.00'), at(8, 0));
+    await tester.pumpApp(app);
+    await tester.tapText('Day');
+    await tester.tapText('Open shift');
+    expect(tester.fieldText(3), isEmpty);
+    await tester.tapText('From SMS');
+    expect(tester.fieldText(3), '320.00');
+  });
+
   testWidgets('open, record, close and share a day', (tester) async {
     final app = TestApp();
     await app.ledger.load();

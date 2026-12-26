@@ -65,7 +65,9 @@ class EcoCashSmsParser {
 
   static const maxLength = 1000;
 
-  static const _money = r'(USD|ZWG) ?(\d{1,3}(?:[ ,]\d{3})+\.\d{2}|\d+\.\d{2})';
+  // Limit whole dollars to nine digits, as for manually entered amounts.
+  static const _money =
+      r'(USD|ZWG) ?(\d{1,3}(?:[ ,]\d{3}){1,2}\.\d{2}|\d{1,9}\.\d{2})';
   static const _reference = r'([A-Z0-9]+(?:[.\-][A-Z0-9]+)*)';
 
   static RegExp _re(String source) => RegExp(source, caseSensitive: false);

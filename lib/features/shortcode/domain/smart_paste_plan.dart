@@ -114,7 +114,15 @@ class SmartPastePlan {
         targets = [];
       }
     } else if (!method.needsAgentCode) {
-      targets = reading.phones;
+      targets = reading.phones
+          .where((p) => p.role != PasteRole.sender)
+          .toList();
+      if (targets.isEmpty && reading.phones.isNotEmpty) {
+        return SmartPastePlan(
+          method: method,
+          notes: const ['Paste the recipient’s number.'],
+        );
+      }
     }
 
     final brokenNumber = reading.issues.contains(PasteIssue.malformedNumber);

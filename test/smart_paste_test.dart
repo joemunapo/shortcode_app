@@ -44,6 +44,20 @@ void main() {
       expect(p.notes, isEmpty);
     });
 
+    test('a sender cannot fill a recipient-only form', () {
+      for (final method in [cashIn, airtime]) {
+        final p = plan('From 0770000001 USD 50', method: method);
+        expect(p.foundNothing, isTrue);
+        expect(
+          plan(
+            'From 0770000001 to 0780000002 USD 50',
+            method: method,
+          ).target.settled,
+          '0780000002',
+        );
+      }
+    });
+
     test('international number and dollar sign', () {
       final p = plan('+263 770 000 000 \$150');
       expect(p.target.settled, '0770000000');

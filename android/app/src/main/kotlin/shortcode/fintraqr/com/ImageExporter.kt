@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
+import java.util.UUID
 
 /** Hands one generated PNG to the share sheet or to a place the user picks. */
 class ImageExporter(private val activity: Activity) {
@@ -18,8 +19,10 @@ class ImageExporter(private val activity: Activity) {
 
     fun share(bytes: ByteArray, name: String, title: String) {
         clear()
-        folder.mkdirs()
-        val file = File(folder, safeName(name))
+        // A previous read grant must never refer to a later image.
+        val share = File(folder, UUID.randomUUID().toString())
+        share.mkdirs()
+        val file = File(share, safeName(name))
         file.writeBytes(bytes)
         val uri = FileProvider.getUriForFile(
             activity,

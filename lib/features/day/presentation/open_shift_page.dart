@@ -30,7 +30,7 @@ class _OpenShiftPageState extends State<OpenShiftPage> {
   final _cash = TextEditingController();
   final _wallet = TextEditingController();
   late final _last = _services.ledger.lastBalance;
-  late bool _fromSms = _last != null;
+  late bool _fromSms = _last != null && !_services.lock.isBalanceHidden;
   String? _cashError, _walletError;
   bool _isSaving = false;
 
