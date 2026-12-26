@@ -138,10 +138,28 @@
 
         <h2>Messages and activity</h2>
         <p>
-          Shortcode reads only the SMS text you paste, enter or share with it.
-          It has no SMS permission and cannot read your inbox. Review the
-          details before you save. The app keeps the transaction details and
-          discards the original message text. Never paste a PIN or one-time code.
+          The Play Store app has no SMS permission. In versions with
+          <strong>Import SMS</strong>, you can paste, type or share one
+          message with Shortcode. Review the details before you save.
+          Never paste a PIN or one-time code.
+        </p>
+        <p>
+          <strong>Shortcode Preview only.</strong> Automatic import is off
+          by default. If you turn it on in Settings, Android asks for
+          permission to read your SMS inbox (READ_SMS). That permission
+          covers the inbox. Shortcode Preview limits its search to new
+          messages from the EcoCash sender shown in Settings, starting
+          when you turn the feature on. It checks while the app is open
+          and catches up when you return.
+        </p>
+        <p>
+          Preview saves recognised transaction details and the message
+          time on your phone. It keeps an encrypted record of when you
+          opted in and where to resume. Shortcode does not store the
+          original message text, send SMS or upload your messages.
+          You can turn off automatic import in Shortcode Preview or
+          revoke SMS permission in Android Settings. Previously imported
+          records remain until you delete them or they expire.
         </p>
         <p>
           Activity includes dial attempts, imported transactions and manual
@@ -154,6 +172,8 @@
 
         <h2>Storage and backups</h2>
         <p>
+          Shortcode and Shortcode Preview keep separate records. Personal
+          and work profiles also keep their own copies of app data.
           Shortcode encrypts activity, shifts and reports on your phone using
           a key held by Android Keystore. It keeps these files out of Android
           backups. App lock uses your Android screen lock to protect records.
@@ -175,8 +195,10 @@
         <ul>
           <li>
             A proof of payment shows the transaction type, amount, time and
-            reference. It masks the recipient’s name unless you choose
-            <strong>Show full name</strong>. It leaves out phone numbers,
+            reference. Shortcode Preview includes the recipient’s full
+            name when available. Older versions with a <strong>Show full
+            name</strong> switch mask it unless you turn the switch on.
+            Check the name before sharing. Proofs leave out phone numbers,
             agent codes, commission and balances.
           </li>
           <li>
@@ -202,7 +224,8 @@
         </p>
         <p>
           In Settings, <strong>Delete activity</strong> removes local activity,
-          balances, shifts and reports. Saved recipients and settings remain.
+          balances, shifts and reports. It also turns off automatic import
+          in Shortcode Preview. Saved recipients and other settings remain.
           You can remove saved recipients individually. To remove all local
           app data, clear Shortcode’s storage in Android Settings or uninstall
           the app. This leaves your original SMS messages, EcoCash records and
