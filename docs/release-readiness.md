@@ -1,6 +1,6 @@
 # Release readiness: Shortcode refresh
 
-Date: 26 Dec 2026. Version in this branch: 1.0.5+6.
+Date: 26 Dec 2026. Version in this branch: 2.0.0+7.
 
 **Device testing in progress.** Both Android builds include automatic import,
 Cash Out confirmations and the revised proof. The test package installs
