@@ -96,10 +96,10 @@ later. This branch is built that way.
 ## Before release
 
 1. Review this pull request.
-2. Update the
+2. Check that Settings opens the
    [privacy policy](https://joemunapo.github.io/shortcode_app/privacy-policy/).
-   It says no data is stored. The app now keeps numbers, names, amounts and
-   balances on the phone, encrypted, and dials directly.
+   It covers direct dialling, SIM choice, manual SMS import, encrypted activity,
+   separate Android preferences and exported images.
 3. Check the Data safety form in Play Console against the same facts.
 4. Test on a phone with an EcoCash SIM: one small Cash In and one Cash Deposit,
    done by the agent. Import both messages.
