@@ -97,18 +97,25 @@ void main() {
     expect(find.text('Built by Joe Munapo'), findsOneWidget);
   });
 
-  testWidgets('the X logo in Settings opens the X profile', (tester) async {
-    await open(tester);
-    await tester.tapText('Settings');
-    final link = find.byTooltip('X');
-    await tester.ensureVisible(link);
-    await tester.pumpAndSettle();
-    final logo = find.descendant(of: link, matching: find.byType(FaIcon));
-    expect(tester.widget<FaIcon>(logo).icon, FontAwesomeIcons.xTwitter.data);
-    await tester.tap(link);
-    await tester.pumpAndSettle();
-    expect(app.phone.openedUrls, ['https://x.com/joemunapo']);
-  });
+  for (final (label, icon, url) in [
+    ('GitHub', FontAwesomeIcons.github, 'https://github.com/joemunapo'),
+    ('X', FontAwesomeIcons.xTwitter, 'https://x.com/joemunapo'),
+  ]) {
+    testWidgets('the $label logo in Settings opens the right profile', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.tapText('Settings');
+      final link = find.byTooltip(label);
+      await tester.ensureVisible(link);
+      await tester.pumpAndSettle();
+      final logo = find.descendant(of: link, matching: find.byType(FaIcon));
+      expect(tester.widget<FaIcon>(logo).icon, icon.data);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(app.phone.openedUrls, [url]);
+    });
+  }
 
   testWidgets('amount suggestions are gone', (tester) async {
     await open(tester);

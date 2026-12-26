@@ -33,6 +33,10 @@ class AboutFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = context.palette.muted;
+    final linkStyle = IconButton.styleFrom(
+      foregroundColor: context.palette.accent,
+      minimumSize: const Size(48, 48),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: Column(
@@ -58,54 +62,21 @@ class AboutFooter extends StatelessWidget {
             alignment: WrapAlignment.center,
             spacing: 2,
             children: [
-              _FooterAction(
-                icon: Icons.code_rounded,
-                label: 'GitHub',
-                onTap: () => _openUrl(_githubUrl),
+              IconButton(
+                tooltip: 'GitHub',
+                icon: const FaIcon(FontAwesomeIcons.github, size: 18),
+                style: linkStyle,
+                onPressed: () => _openUrl(_githubUrl),
               ),
               IconButton(
                 tooltip: 'X',
-                icon: const FaIcon(FontAwesomeIcons.xTwitter, size: 16),
-                style: IconButton.styleFrom(
-                  foregroundColor: context.palette.accent,
-                  minimumSize: const Size(48, 48),
-                ),
+                icon: const FaIcon(FontAwesomeIcons.xTwitter, size: 18),
+                style: linkStyle,
                 onPressed: () => _openUrl(_xUrl),
               ),
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FooterAction extends StatelessWidget {
-  const _FooterAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 15),
-      label: Text(label),
-      style: TextButton.styleFrom(
-        foregroundColor: context.palette.accent,
-        minimumSize: const Size(48, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        textStyle: const TextStyle(
-          fontFamily: 'Roboto',
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-        ),
       ),
     );
   }
