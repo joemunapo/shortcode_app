@@ -46,6 +46,8 @@ class EcoCashSms {
   /// The same facts, whatever else differs.
   bool hasSameFacts(LedgerEntry entry) =>
       entry.amountMinor == amountMinor &&
+      entry.name == name &&
+      (agentCode == null || entry.number == agentCode) &&
       entry.currency == (currency ?? Currency.usd) &&
       entry.commissionMinor == commissionMinor &&
       entry.walletBalanceMinor == walletBalanceMinor &&

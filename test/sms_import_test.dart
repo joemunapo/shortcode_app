@@ -99,6 +99,63 @@ void main() {
       expect(app.ledger.entries, hasLength(1));
     });
 
+    test(
+      'a failed dial needs a choice even when the saved name agrees',
+      () async {
+        final failed = await app.dial(sampleNumber, 25, at(13, 35));
+        await app.ledger.markNotCompleted(failed.id);
+        await app.dial(sampleNumber2, 25, at(13, 40));
+        final result = app.ledger.previewSms(
+          cashInSms('25.00', 'CI-DEMO-1', '100.00'),
+          at: at(13, 41),
+          nameFor: (n) => n == sampleNumber ? 'Sample Customer' : null,
+        );
+        expect(result.outcome, ImportOutcome.ambiguous);
+      },
+    );
+
+    test('conflicting names on one reference need review', () async {
+      await app.import(cashInSms('25.00', 'CI-DEMO-1', '100.00'), at(13, 37));
+      final result = preview(
+        cashInSms('25.00', 'CI-DEMO-1', '100.00', name: 'OTHER PERSON'),
+      );
+      expect(result.outcome, ImportOutcome.conflict);
+    });
+
+    test(
+      'matched float keeps the sending agent for duplicate checks',
+      () async {
+        await app.ledger.recordMovement(
+          kind: EntryKind.floatFunding,
+          amountMinor: 2500,
+          cash: Flow.none,
+          wallet: Flow.into,
+        );
+        final text = transferSms('25.00', 'MP-DEMO-11', '100.00');
+        await app.import(text, app.clock.now);
+        expect(preview(text).outcome, ImportOutcome.duplicate);
+        expect(
+          preview(text.replaceFirst('00001-', '00002-')).outcome,
+          ImportOutcome.conflict,
+        );
+      },
+    );
+
+    test('incoming float cannot confirm an outgoing movement', () async {
+      final outgoing = await app.ledger.recordMovement(
+        kind: EntryKind.floatFunding,
+        amountMinor: 2500,
+        cash: Flow.none,
+        wallet: Flow.out,
+      );
+      final incoming = await app.import(
+        transferSms('25.00', 'MP-DEMO-11', '100.00'),
+        app.clock.now,
+      );
+      expect(incoming.walletMinor, 2500);
+      expect(app.ledger.entry(outgoing.id)!.walletMinor, -2500);
+    });
+
     test('two possible dials are never guessed between', () async {
       await app.dial(sampleNumber2, 25, at(13, 30));
       await app.dial('0770000002', 25, at(13, 33));

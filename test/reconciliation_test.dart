@@ -52,6 +52,30 @@ void main() {
     expect(sums(counted: 22000, wallet: 40000).isReconciled, isTrue);
   });
 
+  test(
+    'a drawer correction revises cash without changing wallet totals',
+    () async {
+      await open(cash: 10000);
+      await cashIn(25, 'CI-DEMO-0001', at(9, 0));
+      app.clock.now = at(10, 0);
+      await app.ledger.closeShift(
+        countedCash: 10000,
+        closingWallet: null,
+        note: '',
+      );
+      await app.ledger.setCashFlow(
+        app.byReference('CI-DEMO-0001').id,
+        Flow.none,
+      );
+      final reports = app.ledger.lastClosedShift!.revisions;
+      expect(reports.first.expectedCash, 12500);
+      expect(reports.last.expectedCash, 10000);
+      expect(reports.last.cashVariance, 0);
+      expect(reports.last.cashIn, 2500);
+      expect(sums(wallet: 47500).impliedCashOut, 0);
+    },
+  );
+
   test('missing openings stay unknown, not zero', () async {
     await open(cash: null, wallet: null);
     await cashIn(100, 'CI-DEMO-0001', at(10, 0));

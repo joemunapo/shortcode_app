@@ -136,7 +136,8 @@ ImportPreview matchSms(
     for (final e in candidates)
       if (smsName != null && savedName(e) == smsName) e,
   ];
-  if (sameName.length == 1) {
+  if (sameName.length == 1 &&
+      sameName.single.status != EntryStatus.notCompleted) {
     return ImportPreview(
       sms: sms,
       outcome: ImportOutcome.matched,
@@ -175,6 +176,7 @@ List<LedgerEntry> findCandidates(
               e.status == EntryStatus.notCompleted) &&
           e.reference == null &&
           e.kind == kind &&
+          e.wallet == kind.usualWallet &&
           e.currency == currency &&
           e.amountMinor == amountMinor &&
           !e.occurredAt.isAfter(at.add(const Duration(minutes: 1))) &&

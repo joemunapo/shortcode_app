@@ -27,6 +27,7 @@ class MovementTotal {
 class Reconciliation {
   const Reconciliation({
     required this.cashIn,
+    required this.cashInDrawer,
     required this.cashInConfirmed,
     required this.cashInManual,
     required this.cashOut,
@@ -49,6 +50,7 @@ class Reconciliation {
   }) {
     var cashIn = 0, cashInConfirmed = 0, cashInManual = 0;
     var cashOut = 0, cashOutConfirmed = 0, cashOutManual = 0;
+    var cashInDrawer = 0;
     var commission = 0;
     final cash = <EntryKind, int>{}, wallet = <EntryKind, int>{};
     final unresolved = <LedgerEntry>[];
@@ -61,6 +63,7 @@ class Reconciliation {
       commission += e.commissionMinor ?? 0;
       if (e.kind == EntryKind.cashIn) {
         cashIn += e.amountMinor!;
+        cashInDrawer += e.cashMinor;
         confirmed ? cashInConfirmed++ : cashInManual++;
       } else if (e.kind == EntryKind.cashOut) {
         cashOut += e.amountMinor!;
@@ -81,6 +84,7 @@ class Reconciliation {
 
     return Reconciliation(
       cashIn: cashIn,
+      cashInDrawer: cashInDrawer,
       cashInConfirmed: cashInConfirmed,
       cashInManual: cashInManual,
       cashOut: cashOut,
@@ -101,6 +105,9 @@ class Reconciliation {
   }
 
   final int cashIn;
+
+  /// The signed drawer effect can differ from the amount the wallet sent.
+  final int cashInDrawer;
   final int cashInConfirmed;
   final int cashInManual;
 
@@ -120,8 +127,9 @@ class Reconciliation {
   int get otherWallet => movements.fold(0, (sum, m) => sum + m.walletMinor);
 
   /// Opening cash + Cash In − Cash Out + other physical movements.
-  int? get expectedCash =>
-      openingCash == null ? null : openingCash! + cashIn - cashOut + otherCash;
+  int? get expectedCash => openingCash == null
+      ? null
+      : openingCash! + cashInDrawer - cashOut + otherCash;
 
   int? get cashVariance => countedCash == null || expectedCash == null
       ? null

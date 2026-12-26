@@ -23,7 +23,7 @@ String records(int count) => count == 1 ? '1 record' : '$count records';
 
 String? expectedCashSum(Reconciliation r) => r.openingCash == null
     ? 'No opening cash'
-    : '${shortAmount(r.openingCash!)}${signedPart(r.cashIn)}'
+    : '${shortAmount(r.openingCash!)}${signedPart(r.cashInDrawer)}'
           '${signedPart(-r.cashOut)}${signedPart(r.otherCash)}';
 
 String? impliedCashOutSum(Reconciliation r) {

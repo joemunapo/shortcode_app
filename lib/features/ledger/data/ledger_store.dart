@@ -335,6 +335,7 @@ class LedgerStore extends ChangeNotifier {
     status: EntryStatus.confirmed,
     reference: sms.reference,
     name: sms.name,
+    number: sms.agentCode,
     commissionMinor: sms.commissionMinor,
     walletBalanceMinor: sms.walletBalanceMinor,
     smsSource: source,
