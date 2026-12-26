@@ -75,7 +75,7 @@ void main() {
   });
 
   test(
-    'one matching dial imports once and proof gives the right source',
+    'one matching dial imports once and the proof shows the full name',
     () async {
       await sync.enable();
       await app.dial(sampleNumber, 25, at(18, 1));
@@ -84,7 +84,10 @@ void main() {
       final entry = app.ledger.entries.single;
       expect(entry.status, EntryStatus.confirmed);
       expect(entry.smsSource, EntrySource.smsInbox);
-      expect(PaymentProof.of(entry)!.automatic, isTrue);
+      final proof = PaymentProof.of(entry)!.toDocument().text;
+      expect(proof, contains('Recipient: Sample Customer'));
+      expect(proof, isNot(contains('independently verified')));
+      expect(proof, contains('GitHub: joemunapo'));
       expect(entry.occurredAt, at(18, 1));
     },
   );

@@ -19,7 +19,7 @@ class AboutFooter extends StatelessWidget {
   static const _githubUrl = 'https://github.com/joemunapo';
   static const _xUrl = 'https://x.com/joemunapo';
   static const shareText =
-      'I use Shortcode for quick EcoCash agent codes: $playStoreUrl\n\nBuilt by Joe Munapo, who makes custom apps, dashboards, websites, and automation for businesses.\nGitHub: $_githubUrl\nX: $_xUrl';
+      'Shortcode for EcoCash agents\n$playStoreUrl\n\nGitHub · $_githubUrl';
 
   Future<void> _openUrl(String url) async {
     try {
