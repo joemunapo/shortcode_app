@@ -127,6 +127,14 @@ void main() {
     expect(find.text('Nothing to paste.'), findsOneWidget);
   });
 
+  testWidgets('Cash Out cannot fill a Cash In', (tester) async {
+    await open(tester, 'Cash In');
+    await paste(tester, 'Cash Out USD 25 for 0770000000');
+    expect(tester.fieldText(0), isEmpty);
+    expect(tester.fieldText(1), isEmpty);
+    expect(tester.canDial, isFalse);
+  });
+
   testWidgets('a PIN is never filled in', (tester) async {
     await open(tester, 'Agent to Agent');
     await paste(tester, 'PIN 1234');

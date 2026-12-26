@@ -77,7 +77,7 @@ class SmartPasteParser {
   static final _dashes = RegExp('[\u2010-\u2015\u2212]');
 
   static final _secret = _re(
-    r'\b(?:pin|otp|passcode|password|cvv)\b[^\d\n]{0,12}\d[\d \-]*',
+    r'\b(?:pin|otp|passcode|password|cvv|one[ \-]?time|verification\s+code)\b',
   );
   static final _labelledReference = _re(
     r'\b(?:(?:txn|transaction|trans)(?:\s*(?:id|no|ref|reference|number))?|'
@@ -222,7 +222,16 @@ class SmartPasteParser {
     }
 
     final intents = _readIntents(original, issues);
-    claim(_secret);
+    // A code can come before or after its label. In a security message
+    // only explicitly marked money is safe to extract.
+    if (_secret.hasMatch(original)) {
+      final amounts = <int>{};
+      _readMoney(text, issues, (number) {
+        final value = _wholeDollars(number, issues);
+        if (value != null) amounts.add(value);
+      });
+      return PasteReading(amounts: amounts.toList(), issues: issues);
+    }
     claim(_labelledReference);
     claim(_bareReference);
     claim(_agentToAgent);

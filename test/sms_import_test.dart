@@ -58,6 +58,7 @@ void main() {
     });
 
     for (final text in [
+      cashInSms('25.00', 'CI-DEMO-1', '75.00', name: 'DEMO PIN 4455'),
       'Your OTP is 123456. Do not share it.',
       'Enter PIN 1234 to confirm USD 25.00',
       'EcoCash verification code 998877',
@@ -70,6 +71,13 @@ void main() {
         expect(result.sms.reference, isNull);
       });
     }
+
+    test('a phone number in the recipient cannot appear in proof', () {
+      final result = preview(
+        cashInSms('25.00', 'CI-DEMO-1', '75.00', name: 'DEMO 0770000000'),
+      );
+      expect(result.outcome, ImportOutcome.rejected);
+    });
 
     for (final text in ['', 'Hello', 'You won USD 500.00! Call now', '€€€']) {
       test('unknown text is refused: "$text"', () {

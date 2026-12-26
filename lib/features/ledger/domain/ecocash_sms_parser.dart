@@ -104,13 +104,16 @@ class EcoCashSmsParser {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
 
+    if (_secret.hasMatch(text)) {
+      return const EcoCashSms(verdict: SmsVerdict.secret);
+    }
     final cashIn = _cashIn.firstMatch(text);
     if (cashIn != null) {
       return _checked(
         EntryKind.cashIn,
         currencies: [cashIn[1]!, cashIn[4]!, cashIn[7]!],
         amount: cashIn[2]!,
-        name: cashIn[3],
+        name: cashIn[3]!,
         commission: cashIn[5],
         reference: cashIn[6]!,
         balance: cashIn[8],
@@ -123,7 +126,7 @@ class EcoCashSmsParser {
         currencies: [transfer[1]!, transfer[6]!],
         amount: transfer[2]!,
         agentCode: transfer[3],
-        name: transfer[4],
+        name: transfer[4]!,
         reference: transfer[5]!,
         balance: transfer[7],
       );
@@ -139,9 +142,6 @@ class EcoCashSmsParser {
       );
     }
 
-    if (_secret.hasMatch(text)) {
-      return const EcoCashSms(verdict: SmsVerdict.secret);
-    }
     return _incomplete(text);
   }
 
@@ -150,11 +150,16 @@ class EcoCashSmsParser {
     required List<String> currencies,
     required String amount,
     required String reference,
-    String? name,
+    required String name,
     String? agentCode,
     String? commission,
     String? balance,
   }) {
+    // The full name can appear on a shared proof. Never treat a number
+    // embedded in the name as part of a person's name.
+    if (RegExp(r'\d').hasMatch(name)) {
+      return const EcoCashSms(verdict: SmsVerdict.unknown);
+    }
     final currency = Currency.fromCode(currencies.first);
     final amountMinor = _minor(amount);
     // Two currencies in one message, or a zero payment, is not a confirmation.
@@ -168,7 +173,7 @@ class EcoCashSmsParser {
       kind: kind,
       currency: currency,
       amountMinor: amountMinor,
-      name: _tidyName(name!),
+      name: _tidyName(name),
       agentCode: agentCode,
       reference: hasDigit ? reference.toUpperCase() : null,
       commissionMinor: consistent && commission != null

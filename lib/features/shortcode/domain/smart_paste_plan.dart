@@ -64,6 +64,13 @@ class SmartPastePlan {
       );
     }
 
+    if (reading.issues.contains(PasteIssue.cashOut)) {
+      return SmartPastePlan(
+        method: method,
+        notes: const ['Record Cash Out in Day.'],
+      );
+    }
+
     final switchTo = _switchOptions(reading, method);
     if (switchTo.isNotEmpty) {
       return SmartPastePlan(

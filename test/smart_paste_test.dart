@@ -242,7 +242,14 @@ void main() {
     });
 
     test('a PIN or OTP is never read', () {
-      for (final secret in ['PIN 1234', 'my pin is 1234', 'OTP: 445566']) {
+      for (final secret in [
+        'PIN 1234',
+        'my pin is 1234',
+        'OTP: 445566',
+        'Your verification code is 445566.',
+        '445566 is your OTP',
+        'One-time code 445566',
+      ]) {
         final cash = read('0770000000 $secret');
         expect(cash.amounts, isEmpty, reason: secret);
         final toAgent = read('$secret \$20', agent);
